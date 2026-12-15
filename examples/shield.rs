@@ -19,28 +19,96 @@ fn main() {
         private_mb().saturating_sub(before)
     );
     let blocked = [
-        ("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js", "https://news.example/", 6),
-        ("https://securepubads.g.doubleclick.net/tag/js/gpt.js", "https://news.example/", 6),
-        ("https://www.google-analytics.com/analytics.js", "https://news.example/", 6),
-        ("https://static.ads-twitter.com/uwt.js", "https://news.example/", 6),
-        ("https://mc.yandex.ru/metrika/tag.js", "https://news.example/", 6),
-        ("https://an.yandex.ru/system/context.js", "https://news.example/", 6),
+        (
+            "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+            "https://news.example/",
+            6,
+        ),
+        (
+            "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+            "https://news.example/",
+            6,
+        ),
+        (
+            "https://www.google-analytics.com/analytics.js",
+            "https://news.example/",
+            6,
+        ),
+        (
+            "https://static.ads-twitter.com/uwt.js",
+            "https://news.example/",
+            6,
+        ),
+        (
+            "https://mc.yandex.ru/metrika/tag.js",
+            "https://news.example/",
+            6,
+        ),
+        (
+            "https://an.yandex.ru/system/context.js",
+            "https://news.example/",
+            6,
+        ),
     ];
     let allowed = [
-        ("https://www.faceit.com/api/users/v1/sessions/me", "https://www.faceit.com/ru/home", 7),
-        ("https://api.faceit.com/friend-requests/v1/users/x/friends", "https://www.faceit.com/ru/home", 7),
-        ("wss://edge.faceit.com/v1/ws", "https://www.faceit.com/ru/home", 11),
-        ("https://www.faceit.com/api/presence/v1/users", "https://www.faceit.com/ru/home", 7),
-        ("https://steamcommunity.com/chat/", "https://steamcommunity.com/", 1),
-        ("wss://gateway.discord.gg/?v=10&encoding=json", "https://discord.com/channels/@me", 11),
-        ("https://www.youtube.com/youtubei/v1/player", "https://www.youtube.com/watch?v=x", 7),
-        ("https://rr1---sn-x.googlevideo.com/videoplayback?id=1", "https://www.youtube.com/watch?v=x", 9),
+        (
+            "https://www.faceit.com/api/users/v1/sessions/me",
+            "https://www.faceit.com/ru/home",
+            7,
+        ),
+        (
+            "https://api.faceit.com/friend-requests/v1/users/x/friends",
+            "https://www.faceit.com/ru/home",
+            7,
+        ),
+        (
+            "wss://edge.faceit.com/v1/ws",
+            "https://www.faceit.com/ru/home",
+            11,
+        ),
+        (
+            "https://www.faceit.com/api/presence/v1/users",
+            "https://www.faceit.com/ru/home",
+            7,
+        ),
+        (
+            "https://steamcommunity.com/chat/",
+            "https://steamcommunity.com/",
+            1,
+        ),
+        (
+            "wss://gateway.discord.gg/?v=10&encoding=json",
+            "https://discord.com/channels/@me",
+            11,
+        ),
+        (
+            "https://www.youtube.com/youtubei/v1/player",
+            "https://www.youtube.com/watch?v=x",
+            7,
+        ),
+        (
+            "https://rr1---sn-x.googlevideo.com/videoplayback?id=1",
+            "https://www.youtube.com/watch?v=x",
+            9,
+        ),
         ("wss://irc-ws.chat.twitch.tv/", "https://www.twitch.tv/", 11),
         ("https://gql.twitch.tv/gql", "https://www.twitch.tv/", 7),
-        ("https://web.telegram.org/k/", "https://web.telegram.org/", 0),
+        (
+            "https://web.telegram.org/k/",
+            "https://web.telegram.org/",
+            0,
+        ),
         ("https://api.github.com/graphql", "https://github.com/", 7),
-        ("https://chatgpt.com/backend-api/conversation", "https://chatgpt.com/", 7),
-        ("https://claude.ai/api/organizations", "https://claude.ai/", 7),
+        (
+            "https://chatgpt.com/backend-api/conversation",
+            "https://chatgpt.com/",
+            7,
+        ),
+        (
+            "https://claude.ai/api/organizations",
+            "https://claude.ai/",
+            7,
+        ),
     ];
     let mut bad = 0;
     for (url, page, kind) in blocked {

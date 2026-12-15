@@ -183,14 +183,30 @@ fn settings_take_addresses_and_not_words() {
 fn blocker_lists_switched_on_once() {
     let mut s: State =
         serde_json::from_str(r#"{"protection":1,"preferences":{"lists":false}}"#).unwrap();
-    s.upgrade_shield();
+    s.upgrade();
     assert!(s.preferences.lists);
     s.preferences.lists = false;
-    s.upgrade_shield();
+    s.upgrade();
     assert!(!s.preferences.lists, "a later choice is kept");
     let mut off: State =
         serde_json::from_str(r#"{"protection":0,"preferences":{"lists":false}}"#).unwrap();
-    off.upgrade_shield();
+    off.upgrade();
     assert!(!off.preferences.lists);
     assert!(State::default().preferences.lists);
+}
+#[test]
+fn sidebar_becomes_adaptive_once() {
+    let mut s: State = serde_json::from_str(r#"{"side":0}"#).unwrap();
+    s.upgrade();
+    assert_eq!(s.side, 3);
+    s.apply("sidemode", 0, "", "", "").unwrap();
+    s.upgrade();
+    assert_eq!(s.side, 0, "a later choice is kept");
+    let mut v: State = serde_json::from_str(r#"{"side":0,"vertical":true}"#).unwrap();
+    v.upgrade();
+    assert_eq!(v.side, 0, "vertical tabs live in the full sidebar");
+    s.apply("side", 0, "", "", "").unwrap();
+    assert_eq!(s.side, 1);
+    let _ = s.apply("sidemode", 4, "", "", "");
+    assert_eq!(s.side, 1);
 }

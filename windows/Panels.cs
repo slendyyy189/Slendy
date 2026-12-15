@@ -1,4 +1,4 @@
-// Internal pages over the home page: settings, history, downloads, resources and the others.
+﻿// Internal pages over the home page: settings, history, downloads, resources and the others.
 using System;
 using System.IO;
 using System.Linq;
@@ -1307,6 +1307,8 @@ partial class Shell
                 i => Act("lang", 0, languages[i]));
         Label(p, "Плотность интерфейса");
         Options(p, new[] { "Компактная", "Стандартная", "Просторная" }, s.density, i => Act("density", i));
+        Label(p, "Боковая панель");
+        Options(p, new[] { "Полная", "Значки", "Скрыта", "Авто" }, s.side, i => Act("sidemode", i));
         SwitchRow(p, "Вертикальные вкладки", s.vertical, () => Act("vertical"));
         Label(p, "Обои");
         string[] files = { "mountain", "night", "gradient", "off" };

@@ -1,4 +1,4 @@
-// The window: life cycle, themes, retained layout.
+﻿// The window: life cycle, themes, retained layout.
 using System;
 using System.IO;
 using System.Linq;
@@ -607,7 +607,14 @@ partial class Shell : Window
     double SideWidth
     {
         get {
-            return s.side == 1 ? 66 : Math.Max(216, Math.Min(252, ActualWidth * .17));
+            return Compact ? 50 : Math.Max(216, Math.Min(252, ActualWidth * .17));
+        }
+    }
+    /// Compact: icons only. Auto is compact while a site is on screen and full on the home page.
+    bool Compact
+    {
+        get {
+            return s.side == 1 || s.side == 3 && page == "" && Shows(s.Active);
         }
     }
     bool Shows(Tab t)
@@ -661,12 +668,13 @@ partial class Shell : Window
         }
         if (!full && s.side != 2)
         {
-            var key = String.Join("|", s.side, s.space, page, s.Active.url == "", VerticalTabs,
+            var key = String.Join("|", s.side, Compact, s.space, page, s.Active.url == "", VerticalTabs,
                                   String.Join("\n", s.spaces));
             if (key != sideKey)
             {
                 sideKey = key;
-                sideHost.Child = Sidebar();
+                sideHost.Child = Sidebar(Compact);
+                Peek(false);
             }
             sideHost.Width = SideWidth;
         }

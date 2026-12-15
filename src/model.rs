@@ -160,6 +160,7 @@ pub fn light(op: &str) -> bool {
             | "move"
             | "bounds"
             | "side"
+            | "sidemode"
     )
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -191,9 +192,10 @@ pub struct State {
     pub rules: Vec<String>,
     pub exceptions: Vec<String>,
     pub timers: [u32; 3],
-    /// 1: filter subscriptions were switched on with 0.6.0. Older profiles read 0.
+    /// One-time changes of 0.6.0 already applied: 1 filter subscriptions on, 2 adaptive sidebar.
+    /// Older profiles read 0.
     #[serde(default)]
-    pub shield: u32,
+    pub upgraded: u32,
     pub games: String,
     pub lang: String,
     pub notes: String,
@@ -252,7 +254,7 @@ impl Default for State {
             mode: 1,
             gaming: false,
             vertical: false,
-            side: 0,
+            side: 3,
             theme: 0,
             density: 1,
             accent: "#9278E8".into(),
@@ -264,7 +266,7 @@ impl Default for State {
             rules: vec![],
             exceptions: vec![],
             timers: [30, 10, 2],
-            shield: 1,
+            upgraded: 2,
             games: String::new(),
             lang: String::new(),
             notes: String::new(),
@@ -285,14 +287,16 @@ impl Default for State {
 }
 impl State {
     /// Before 0.6.0 the blocker used only a short built-in domain list unless the subscriptions were
-    /// switched on, so "on" blocked almost nothing. Profiles with the blocker on get the lists once.
-    pub fn upgrade_shield(&mut self) {
-        if self.shield < 1 {
-            if self.protection > 0 {
-                self.preferences.lists = true;
-            }
-            self.shield = 1;
+    /// switched on, so "on" blocked almost nothing: profiles with the blocker on get the lists.
+    /// The wide sidebar took room from every site: the default one becomes adaptive.
+    pub fn upgrade(&mut self) {
+        if self.upgraded < 1 && self.protection > 0 {
+            self.preferences.lists = true;
         }
+        if self.upgraded < 2 && self.side == 0 && !self.vertical {
+            self.side = 3;
+        }
+        self.upgraded = self.upgraded.max(2);
     }
     pub fn valid(&self) -> bool {
         self.version == 1
@@ -320,7 +324,7 @@ impl State {
                     && (t.url.is_empty() || page(&t.url).is_some())
             })
             && self.mode < 3
-            && self.side < 3
+            && self.side < 4
             && self.density < 3
             && self.theme < 3
             && color(&self.accent)
@@ -1034,7 +1038,8 @@ impl State {
                     self.side = 0
                 }
             }
-            "side" => self.side = (self.side + 1) % 3,
+            "side" => self.side = (self.side + 1) % 4,
+            "sidemode" if n < 4 => self.side = n,
             "mode" if n < 3 => self.mode = n,
             "timer" if (1..=1440).contains(&id) => self.timers[self.mode] = id,
             "theme" if n < 3 => self.theme = n,

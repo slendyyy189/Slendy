@@ -1,4 +1,4 @@
-// Toolbar, address field with local suggestions, sidebar and the home page.
+﻿// Toolbar, address field with local suggestions, sidebar and the home page.
 using System;
 using System.IO;
 using System.Linq;
@@ -410,10 +410,46 @@ partial class Shell
         AutomationProperties.SetName(b, L(name));
         return b;
     }
-    Border Sidebar()
+    /// In the Auto mode the compact sidebar opens over the page while the mouse rests on it. The page
+    /// keeps its width. A popup has its own window, so it can lie above the site's window.
+    Popup peek;
+    System.Windows.Threading.DispatcherTimer peekTimer;
+    void Peek(bool open)
     {
-        bool mini = s.side == 1;
-        var p = new DockPanel { Margin = M(9) };
+        if (peekTimer == null)
+        {
+            peekTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+            peekTimer.Tick += (o, e) =>
+            {
+                peekTimer.Stop();
+                bool want = s.side == 3 && Compact && !full && (sideHost.IsMouseOver || peek != null && peek.IsMouseOver);
+                if (want && (peek == null || !peek.IsOpen))
+                {
+                    var wide = Sidebar(false);
+                    wide.Width = Math.Max(216, Math.Min(252, ActualWidth * .17));
+                    wide.Height = sideHost.ActualHeight;
+                    peek = new Popup { AllowsTransparency = true, StaysOpen = true, Placement = PlacementMode.Relative,
+                                       PlacementTarget = sideHost, Child = wide,
+                                       PopupAnimation = s.mode == 2 ? PopupAnimation.None : PopupAnimation.Fade };
+                    wide.MouseLeave += (a, b) => Peek(false);
+                    peek.IsOpen = true;
+                }
+                else if (!want && peek != null)
+                {
+                    peek.IsOpen = false;
+                    peek = null;
+                }
+            };
+            sideHost.MouseEnter += (o, e) => Peek(true);
+            sideHost.MouseLeave += (o, e) => Peek(false);
+        }
+        peekTimer.Stop();
+        if (open || peek != null)
+            peekTimer.Start();
+    }
+    Border Sidebar(bool mini)
+    {
+        var p = new DockPanel { Margin = M(mini ? 5 : 9) };
         var a = new StackPanel();
         string[] names = { "Главная", "Закладки", "История", "Загрузки" },
                  tips = { "Главная · поиск и быстрые ссылки Slendy", "Закладки", "История", "Загрузки" },
