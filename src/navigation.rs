@@ -55,7 +55,16 @@ pub fn local(s: &str) -> Option<Url> {
 }
 /// Everything a tab may show.
 pub fn page(s: &str) -> Option<Url> {
-    safe(s).or_else(|| local(s))
+    safe(s).or_else(|| local(s)).or_else(|| extension(s))
+}
+/// A page of an installed extension: its popup or options open in an ordinary tab.
+pub fn extension(s: &str) -> Option<Url> {
+    let u = Url::parse(s).ok()?;
+    let id = u.host_str()?;
+    (u.scheme() == "chrome-extension"
+        && id.len() == 32
+        && id.bytes().all(|b| (b'a'..=b'p').contains(&b)))
+    .then_some(u)
 }
 /// A title for a page that has not told its own yet.
 pub fn label(s: &str) -> String {
@@ -85,7 +94,7 @@ pub fn resolve(input: &str, engine: &str) -> Option<String> {
     if s.is_empty() || s.len() > 8192 || s.chars().any(char::is_control) {
         return None;
     }
-    if let Some(u) = local(s) {
+    if let Some(u) = local(s).or_else(|| extension(s)) {
         return Some(u.into());
     }
     let first = s.split(['/', '?', '#']).next()?;
@@ -175,4 +184,14 @@ pub fn blocked(req: &str, site: &str, level: u8, extra: &[String], exceptions: &
     STANDARD.iter().any(|d| matches(d))
         || (level == 2 && STRICT.iter().any(|d| matches(d)))
         || extra.iter().any(|d| matches(d))
+}
+#[test]
+fn extension_pages_open_in_tabs() {
+    let id = "beemdfgopcnmohhopmphfiehienpbdgb";
+    let url = format!("chrome-extension://{id}/popup.html");
+    assert_eq!(resolve(&url, "").as_deref(), Some(url.as_str()));
+    assert!(page(&url).is_some());
+    assert!(extension("chrome-extension://short/x.html").is_none());
+    assert!(extension("chrome-extension://zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/x").is_none());
+    assert!(extension("chrome://settings").is_none());
 }

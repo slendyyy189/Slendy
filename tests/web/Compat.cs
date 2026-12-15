@@ -17,6 +17,7 @@ static class Compat
     static int port = 39890;
     static int sockets;
     static int failed;
+    static string extension;
     const string Page = @"<!doctype html><meta charset=utf-8><title>compat</title><script>
 const r={wsOpen:false,ws:0,wsClosed:false,sse:0,fetch:0,timer:0,idb:false,sw:false,errors:[]};
 onerror=e=>r.errors.push(String(e.message||e));
@@ -39,7 +40,7 @@ window.report=()=>r;
     static int Main(string[] args)
     {
         if (args.Length > 0)
-            port = int.Parse(args[0]);
+            extension = args[0];
         var listener = new HttpListener();
         listener.Prefixes.Add("http://localhost:" + port + "/");
         listener.Start();
@@ -59,7 +60,9 @@ window.report=()=>r;
         }, TaskScheduler.FromCurrentSynchronizationContext());
         Application.Run();
         listener.Stop();
-        try { Directory.Delete(data, true); } catch (Exception) { }
+        Thread.Sleep(1500);
+        foreach (var d in new[] { data, data + "-ext" })
+            try { Directory.Delete(d, true); } catch (Exception) { }
         Console.WriteLine(failed == 0 ? "ALL PASSED" : failed + " FAILED");
         return failed;
     }
@@ -105,6 +108,65 @@ window.report=()=>r;
             if (n != "[2,true,1,\"function\"]")
                 throw new Exception("connection counter returned " + n);
         }, Connections.Script("_live"));
+        if (extension != null)
+            foreach (var folder in extension.Split(';'))
+                await Extension(parent, data, folder);
+    }
+
+    /// What an unpacked extension can do in WebView2: content script, declarativeNetRequest,
+    /// background storage and its own pages opened in an ordinary tab.
+    static async Task Extension(IntPtr parent, string data, string folder)
+    {
+        var options = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true };
+        var env = await CoreWebView2Environment.CreateAsync(null, data + "-ext", options);
+        var c = await env.CreateCoreWebView2ControllerAsync(parent);
+        var web = c.CoreWebView2;
+        CoreWebView2BrowserExtension ext;
+        try
+        {
+            ext = await web.Profile.AddBrowserExtensionAsync(folder);
+        }
+        catch (Exception e)
+        {
+            Report("extension install " + Path.GetFileName(folder), false, e.Message);
+            c.Close();
+            return;
+        }
+        Console.WriteLine("extension " + ext.Name + " id " + ext.Id + " enabled " + ext.IsEnabled);
+        var done = new TaskCompletionSource<bool>();
+        EventHandler<CoreWebView2NavigationCompletedEventArgs> h = (o, e) => done.TrySetResult(e.IsSuccess);
+        web.NavigationCompleted += h;
+        web.Navigate("http://localhost:" + port + "/plain");
+        await done.Task;
+        await Task.Delay(1500);
+        var content = await web.ExecuteScriptAsync("document.documentElement.dataset.slendyExtension||''");
+        // ExecuteScriptAsync returns a promise as {}, so the result is read from the title.
+        await web.ExecuteScriptAsync("(async()=>{try{const r=await fetch('/blocked-by-extension');document.title='passed '+r.status}catch(e){document.title='blocked'}})()");
+        await Task.Delay(1500);
+        var blocked = web.DocumentTitle;
+        done = new TaskCompletionSource<bool>();
+        web.Navigate("chrome-extension://" + ext.Id + "/options.html");
+        await Task.WhenAny(done.Task, Task.Delay(5000));
+        await Task.Delay(1500);
+        var page = web.DocumentTitle;
+        Report("extension content script", content == "\"content\"", content);
+        Report("extension declarativeNetRequest", blocked == "blocked", blocked);
+        Report("extension page in a tab, storage", page == "options storage", page + " " + web.Source);
+        await ext.EnableAsync(false);
+        done = new TaskCompletionSource<bool>();
+        web.Navigate("http://localhost:" + port + "/plain");
+        await done.Task;
+        await Task.Delay(1000);
+        content = await web.ExecuteScriptAsync("document.documentElement.dataset.slendyExtension||''");
+        Report("disabled extension stays out", content == "\"\"", content);
+        await ext.RemoveAsync();
+        c.Close();
+    }
+    static void Report(string name, bool ok, string detail)
+    {
+        Console.WriteLine(string.Format("{0,-34} {1}  {2}", name, ok ? "PASS" : "FAIL", detail));
+        if (!ok)
+            failed++;
     }
 
     static async Task Case(CoreWebView2Environment env, IntPtr parent, string name, bool filter,
@@ -208,8 +270,8 @@ window.report=()=>r;
                     await Task.Delay(500);
                 }
             }
-            string body = path == "/" ? Page : path == "/sw.js" ? Worker : "ok";
-            ctx.Response.ContentType = path == "/sw.js" ? "text/javascript" : path == "/" ? "text/html; charset=utf-8" : "text/plain";
+            string body = path == "/" ? Page : path == "/sw.js" ? Worker : path == "/plain" ? "<!doctype html><title>plain</title>" : "ok";
+            ctx.Response.ContentType = path == "/sw.js" ? "text/javascript" : path == "/" || path == "/plain" ? "text/html; charset=utf-8" : "text/plain";
             ctx.Response.Headers["Cache-Control"] = "no-store";
             var bytes = Encoding.UTF8.GetBytes(body);
             await ctx.Response.OutputStream.WriteAsync(bytes, 0, bytes.Length);

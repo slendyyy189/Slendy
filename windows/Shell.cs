@@ -42,7 +42,7 @@ partial class Shell : Window
     Border sideHost = new Border();
     TextBox address;
     TextBlock metric;
-    Button menuButton, profileButton, star, reload, connection, zoomBadge, arrow, maximize;
+    Button menuButton, profileButton, star, reload, connection, zoomBadge, arrow, maximize, extensionButton;
     Brush fg, muted, accent, panel, line, glass;
     ToolTip warning;
     DispatcherTimer resize = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
@@ -657,7 +657,7 @@ partial class Shell : Window
         LoadTranslations();
         Look();
         border.CaptionHeight = HeaderHeight - 4;
-        var chrome = String.Join("|", full, VerticalTabs, s.side == 2, s.preferences.home_button, s.keys["new"],
+        var chrome = String.Join("|", full, VerticalTabs, s.side == 2, s.preferences.home_button, s.preferences.extensions, s.keys["new"],
                                  s.keys["bookmark"],
                                  s.preferences.bar ? String.Join("\n", s.favorites.Select(l => l.url + l.title + l.stamp))
                                                    : "-");

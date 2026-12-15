@@ -1094,87 +1094,211 @@ partial class Shell
         {
         }
     }
+#pragma warning disable 0649
+    class ExtensionInfo
+    {
+        public string name, version, description, author, icon, options, popup, folder;
+        public int manifest;
+        public string[] permissions, hosts;
+    }
+#pragma warning restore 0649
     void ExtensionsPage(StackPanel p)
     {
-        var note = Note("Распакованные расширения Chromium. WebView2 поддерживает не все функции и не показывает кнопки " +
-                         "расширений. Магазин не подключён.");
-        p.Children.Add(note);
+        p.Children.Add(Note("Расширения Chromium, Manifest V2 и V3, из распакованной папки. Работают скрипты на страницах, " +
+                            "блокировка запросов и фоновая работа. Окно расширения и его настройки открываются во " +
+                            "вкладке. Магазин Chrome Web Store не подключён: WebView2 не устанавливает пакеты CRX."));
         if (incog)
             return;
         SwitchRow(p, "Разрешить расширения · после перезапуска", "extensions", s.preferences.extensions);
-        var view = views.Values.FirstOrDefault(v => v.Alive() != null);
         if (!s.preferences.extensions)
             return;
-        if (view == null)
+        var web = ExtensionHost();
+        if (web == null)
         {
             p.Children.Add(Note("Откройте любой сайт, чтобы управлять расширениями."));
             return;
         }
-        var web = view.Alive();
-        p.Children.Add(Item("\uE710", "Добавить папку расширения…", "", async () =>
-                                                        {
-                                                            var d = new Microsoft.Win32.OpenFileDialog {
-                                                                Filter = "manifest.json|manifest.json"
-                                                            };
-                                                            if (d.ShowDialog(this) != true ||
-                                                                !Yes("Расширение сможет читать и менять страницы. " +
-                                                                     "Добавить его?"))
-                                                                return;
-                                                            string problem = null;
-                                                            try
-                                                            {
-                                                                await web.Profile.AddBrowserExtensionAsync(
-                                                                    Path.GetDirectoryName(d.FileName));
-                                                            }
-                                                            catch (Exception ex)
-                                                            {
-                                                                problem = ex.Message;
-                                                            }
-                                                            if (problem != null)
-                                                                Tell(problem);
-                                                            Render();
-                                                        }));
+        p.Children.Add(Item("\uE710", "Добавить папку расширения…", "", () => AddExtension(web)));
         var list = new StackPanel();
         p.Children.Add(list);
-        ListExtensions(list, web);
+        ListExtensions(list, web, false);
     }
-    async void ListExtensions(StackPanel into, CoreWebView2 web)
+    CoreWebView2 ExtensionHost()
     {
+        var view = views.Values.FirstOrDefault(v => v.Alive() != null);
+        return view == null ? null : view.Alive();
+    }
+    async void AddExtension(CoreWebView2 web)
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = "manifest.json|manifest.json" };
+        if (d.ShowDialog(this) != true || d.FileName.StartsWith(@"\\"))
+            return;
+        var info = ReadExtension(Path.GetDirectoryName(d.FileName));
+        if (info == null)
+        {
+            Tell(L("Это не расширение Chromium") + ": " + failure);
+            return;
+        }
+        string sites = info.hosts.Length == 0 ? L("нет") : String.Join(", ", info.hosts.Take(4)) +
+                       (info.hosts.Length > 4 ? " …" : "");
+        if (!Yes(info.name + " " + info.version + "\n\n" + L("Доступ к сайтам") + ": " + sites + "\n" +
+                 L("Разрешения") + ": " + (info.permissions.Length == 0 ? L("нет") : String.Join(", ", info.permissions)) +
+                 "\n\n" + L("Расширение сможет читать и менять эти страницы. Добавить его?")))
+            return;
+        // The engine cannot load long paths, so the extension lives in the profile.
+        failure = "";
+        var folder = Call("extensionImport", 0, Path.GetDirectoryName(d.FileName), root);
+        if (failure != "")
+        {
+            Tell(failure);
+            failure = null;
+            return;
+        }
+        failure = null;
         try
         {
-            foreach (var item in await web.Profile.GetBrowserExtensionsAsync())
-            {
-                var extension = item;
-                var row = new DockPanel { Margin = new Thickness(9, 6, 5, 6) };
-                Put(row, Badge(extension.Name, ""));
-                Put(row,
-                    Small("Удалить",
-                        async () =>
-                        {
-                            if (!Yes("Удалить расширение?"))
-                                return;
-                            await extension.RemoveAsync();
-                            Render();
-                        }),
-                    Dock.Right);
-                Put(row,
-                    Small(extension.IsEnabled ? "Выключить" : "Включить",
-                        async () =>
-                        {
-                            await extension.EnableAsync(!extension.IsEnabled);
-                            Render();
-                        }),
-                    Dock.Right);
-                var title = T("", 13);
-                title.Text = extension.Name;
-                row.Children.Add(title);
-                into.Children.Add(row);
-            }
+            var ext = await web.Profile.AddBrowserExtensionAsync(folder);
+            Call("extensionRemember", 0, folder, ext.Id);
+        }
+        catch (Exception ex)
+        {
+            Call("extensionForget", 0, root, folder);
+            Tell(L("Движок не принял расширение") + ": " + ex.Message);
+        }
+        Render();
+    }
+    ExtensionInfo ReadExtension(string folder)
+    {
+        failure = "";
+        var text = Call("extension", 0, folder, locale);
+        bool ok = failure == "";
+        if (ok)
+            failure = null;
+        return ok ? json.Deserialize<ExtensionInfo>(text) : null;
+    }
+    Dictionary<string, string> ExtensionFolders()
+    {
+        var all = new Dictionary<string, string>();
+        foreach (var pair in json.Deserialize<string[][]>(Call("extensionFolders", 0, root)) ?? new string[0][])
+            all[pair[0]] = pair[1];
+        return all;
+    }
+    void OpenExtensionPage(string id, string page)
+    {
+        CloseFlyout();
+        New("chrome-extension://" + id + "/" + page);
+    }
+    /// The page in settings, or the compact list of the toolbar button.
+    async void ListExtensions(StackPanel into, CoreWebView2 web, bool compact)
+    {
+        IReadOnlyList<CoreWebView2BrowserExtension> installed;
+        try
+        {
+            installed = await web.Profile.GetBrowserExtensionsAsync();
         }
         catch (Exception)
         {
             into.Children.Add(Note("Расширения заработают после перезапуска Slendy."));
+            return;
         }
+        var folders = ExtensionFolders();
+        if (installed.Count == 0)
+            into.Children.Add(Note("Расширений нет."));
+        foreach (var item in installed)
+        {
+            var extension = item;
+            string folder;
+            var info = folders.TryGetValue(extension.Id, out folder) ? ReadExtension(folder) : null;
+            if (compact && !extension.IsEnabled)
+                continue;
+            var row = new DockPanel { Margin = new Thickness(9, 6, 5, 6) };
+            FrameworkElement sign = Badge(extension.Name, "");
+            if (info != null && info.icon != "")
+                try
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(info.icon);
+                    bmp.DecodePixelWidth = 48;
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    sign = new Image { Source = bmp, Width = 24, Height = 24, Margin = new Thickness(0, 0, 10, 0),
+                                       VerticalAlignment = VerticalAlignment.Top };
+                }
+                catch (Exception)
+                {
+                }
+            Put(row, sign);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            if (info != null && info.popup != "" && extension.IsEnabled)
+                buttons.Children.Add(Small("Открыть", () => OpenExtensionPage(extension.Id, info.popup)));
+            if (info != null && info.options != "" && extension.IsEnabled)
+                buttons.Children.Add(Small("Настройки", () => OpenExtensionPage(extension.Id, info.options)));
+            if (!compact)
+            {
+                buttons.Children.Add(Small(extension.IsEnabled ? "Выключить" : "Включить", async () =>
+                {
+                    await extension.EnableAsync(!extension.IsEnabled);
+                    Render();
+                }));
+                buttons.Children.Add(Small("Удалить", async () =>
+                {
+                    if (!Yes(L("Удалить расширение?") + " " + extension.Name))
+                        return;
+                    await extension.RemoveAsync();
+                    if (folder != null)
+                        Call("extensionForget", 0, root, folder);
+                    Render();
+                }));
+            }
+            Put(row, buttons, Dock.Right);
+            var text = new StackPanel();
+            var title = T("", 13);
+            title.Text = extension.Name + (info != null && info.version != "" ? "  " + info.version : "") +
+                         (extension.IsEnabled ? "" : "  · " + L("выключено"));
+            title.TextTrimming = TextTrimming.CharacterEllipsis;
+            text.Children.Add(title);
+            if (!compact && info != null)
+            {
+                var lines = new List<string>();
+                if (info.description != "")
+                    lines.Add(info.description);
+                lines.Add("Manifest V" + info.manifest + (info.author != "" ? " · " + info.author : ""));
+                lines.Add(L("Доступ к сайтам") + ": " +
+                          (info.hosts.Length == 0 ? L("нет")
+                           : info.hosts.Any(h => h == "<all_urls>" || h.StartsWith("*://*/"))
+                               ? L("все сайты") : String.Join(", ", info.hosts.Take(3)) + (info.hosts.Length > 3 ? " …" : "")));
+                if (info.permissions.Length > 0)
+                    lines.Add(L("Разрешения") + ": " + String.Join(", ", info.permissions));
+                var more = T("", 12, muted);
+                more.Text = String.Join("\n", lines);
+                more.TextWrapping = TextWrapping.Wrap;
+                text.Children.Add(more);
+            }
+            else if (!compact)
+            {
+                var more = T("", 12, muted);
+                more.Text = L("Установлено до 0.6.0: подробности недоступны.");
+                text.Children.Add(more);
+            }
+            row.Children.Add(text);
+            into.Children.Add(row);
+        }
+    }
+    void ExtensionsFlyout(StackPanel p)
+    {
+        Label(p, "Расширения");
+        var web = ExtensionHost();
+        if (!s.preferences.extensions || web == null)
+            p.Children.Add(Note(s.preferences.extensions ? "Откройте любой сайт, чтобы управлять расширениями."
+                                                         : "Расширения выключены."));
+        else
+            ListExtensions(p, web, true);
+        p.Children.Add(Item("\uE713", "Управление расширениями", "", () =>
+                                                                      {
+                                                                          CloseFlyout();
+                                                                          Open("extensions");
+                                                                      }));
     }
     void Label(StackPanel p, string name)
     {

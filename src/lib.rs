@@ -1,5 +1,6 @@
 mod bookmarks;
 mod downloads;
+pub mod extensions;
 pub mod filters;
 mod locale;
 mod migrate;
@@ -58,6 +59,11 @@ fn call(args: Vec<String>) -> Result<String, String> {
         "cosmetic" if b.is_empty() && c.is_empty() => return Ok(filters::cosmetic(a)),
         "cosmetic" => return Ok(filters::generic(a, b, c)),
         "catalog" => return Ok(locale::catalog(a)),
+        "extension" => return json(&extensions::read(a, b)?),
+        "extensionImport" => return extensions::import(a, b),
+        "extensionRemember" => return extensions::remember(a, b).map(|_| String::new()),
+        "extensionForget" => return extensions::forget(a, b).map(|_| String::new()),
+        "extensionFolders" => return json(&extensions::folders(a)),
         "chord" => {
             let chord = shortcuts::chord(a, b.contains('c'), b.contains('s'), b.contains('a'));
             return Ok(shortcuts::normalize(&chord).unwrap_or_default());

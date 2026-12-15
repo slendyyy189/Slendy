@@ -359,3 +359,15 @@ Gaming Mode включается сам, пока запущена одна из
 Полная|Full|Voll
 Значки|Icons|Symbole
 Скрыта|Hidden|Ausgeblendet
+Это не расширение Chromium|This is not a Chromium extension|Das ist keine Chromium-Erweiterung
+Доступ к сайтам|Site access|Zugriff auf Websites
+нет|none|keine
+Расширение сможет читать и менять эти страницы. Добавить его?|The extension will be able to read and change these pages. Add it?|Die Erweiterung kann diese Seiten lesen und ändern. Hinzufügen?
+Движок не принял расширение|The engine rejected the extension|Die Engine hat die Erweiterung abgelehnt
+выключено|off|aus
+все сайты|all sites|alle Websites
+Установлено до 0.6.0: подробности недоступны.|Installed before 0.6.0: no details.|Vor 0.6.0 installiert: keine Details.
+Расширения Chromium, Manifest V2 и V3, из распакованной папки. Работают скрипты на страницах, блокировка запросов и фоновая работа. Окно расширения и его настройки открываются во вкладке. Магазин Chrome Web Store не подключён: WebView2 не устанавливает пакеты CRX.|Chromium extensions, Manifest V2 and V3, from an unpacked folder. Page scripts, request blocking and background work run. The extension's window and options open in a tab. Chrome Web Store is not connected: WebView2 does not install CRX packages.|Chromium-Erweiterungen, Manifest V2 und V3, aus einem entpackten Ordner. Seitenskripte, Anfrageblockierung und Hintergrundarbeit laufen. Fenster und Einstellungen der Erweiterung öffnen sich in einem Tab. Der Chrome Web Store ist nicht angebunden: WebView2 installiert keine CRX-Pakete.
+Управление расширениями|Manage extensions|Erweiterungen verwalten
+Расширения выключены.|Extensions are off.|Erweiterungen sind aus.
+Расширений нет.|No extensions.|Keine Erweiterungen.

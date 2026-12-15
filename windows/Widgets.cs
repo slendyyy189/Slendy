@@ -1,4 +1,4 @@
-// Building blocks of panels and menus: rows, switches, flyouts beside their buttons, questions.
+﻿// Building blocks of panels and menus: rows, switches, flyouts beside their buttons, questions.
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -220,6 +220,7 @@ partial class Shell
             return flyout == "menu" ? menuButton : flyout == "profiles" ? profileButton
                                                : flyout == "site"       ? connection
                                                : flyout == "logins"     ? keyButton
+                                               : flyout == "extensions" ? extensionButton
                                                                         : arrow;
         }
     }
@@ -247,6 +248,8 @@ partial class Shell
             SitePage(p);
         else if (flyout == "logins")
             LoginsFlyout(p);
+        else if (flyout == "extensions")
+            ExtensionsFlyout(p);
         else
             DownloadsFlyout(p);
         var view = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,

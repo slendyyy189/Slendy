@@ -36,6 +36,9 @@ partial class Shell
         Put(p, menuButton, Dock.Right);
         profileButton = TopIcon("\uE77B", "Профили", () => Flyout("profiles"));
         Put(p, profileButton, Dock.Right);
+        extensionButton = TopIcon("\uEA86", "Расширения", () => Flyout("extensions"));
+        extensionButton.Visibility = s.preferences.extensions && !incog ? Visibility.Visible : Visibility.Collapsed;
+        Put(p, extensionButton, Dock.Right);
         arrow = TopIcon("\uE896", "Загрузки", () => Flyout("downloads"));
         Put(p, arrow, Dock.Right);
         star = TopIcon("\uE734", "Закладка · Ctrl+D", Bookmark);

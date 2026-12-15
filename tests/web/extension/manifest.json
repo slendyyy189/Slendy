@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Slendy Test Extension",
+  "version": "1.2.3",
+  "description": "Checks what WebView2 runs: a content script, a blocking rule, storage and an options page.",
+  "permissions": ["storage", "declarativeNetRequest"],
+  "host_permissions": ["http://localhost/*"],
+  "content_scripts": [{ "matches": ["http://localhost/*"], "js": ["content.js"], "run_at": "document_start" }],
+  "declarative_net_request": { "rule_resources": [{ "id": "r", "enabled": true, "path": "rules.json" }] },
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "action": { "default_popup": "popup.html", "default_title": "Test" },
+  "icons": { "48": "icon.png" }
+}
