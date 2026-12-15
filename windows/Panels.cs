@@ -1302,6 +1302,29 @@ partial class Shell
                                                                           Open("extensions");
                                                                       }));
     }
+    /// The chosen picture is copied into the profile, so moving or deleting the original keeps it.
+    void KeepWallpaper(string file)
+    {
+        var info = new FileInfo(file);
+        if (info.Length > GifPlayer.MaxBytes)
+        {
+            Tell(L("Файл слишком большой, предел 60 МБ"));
+            return;
+        }
+        StopGif();
+        var dest = Path.Combine(root, "wallpaper-" + DateTime.UtcNow.Ticks + info.Extension.ToLowerInvariant());
+        try
+        {
+            foreach (var old in Directory.GetFiles(root, "wallpaper-*"))
+                File.Delete(old);
+            File.Copy(file, dest);
+        }
+        catch (Exception)
+        {
+            dest = file;
+        }
+        Act("wall", 0, dest);
+    }
     void Label(StackPanel p, string name)
     {
         var t = T(name, 14);
@@ -1443,9 +1466,11 @@ partial class Shell
         p.Children.Add(Way("\uEB9F", "Выбрать изображение…", "",
                            () =>
                            {
-                               var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "PNG, JPEG|*.png;*.jpg;*.jpeg" };
+                               var dlg = new Microsoft.Win32.OpenFileDialog {
+                                   Filter = "PNG, JPEG, GIF, WebP|*.png;*.jpg;*.jpeg;*.gif;*.webp"
+                               };
                                if (dlg.ShowDialog(this) == true && !dlg.FileName.StartsWith(@"\\"))
-                                   Act("wall", 0, dlg.FileName);
+                                   KeepWallpaper(dlg.FileName);
                            }));
         SliderRow(p, "Яркость · %", "brightness", s.brightness, 100);
         SliderRow(p, "Размытие фона · px", "blur", s.blur, 50);

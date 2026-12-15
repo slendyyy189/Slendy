@@ -651,6 +651,7 @@ partial class Shell
         home.Background = gradient ? new LinearGradientBrush(((SolidColorBrush)accent).Color, Colors.Black, 60) : panel;
         if (gradient || s.preferences.minimal || s.wallpaper == "off")
         {
+            StopGif();
             homeBase.Children.Remove(wallpaper);
             wallpaper = null;
             return;
@@ -660,6 +661,11 @@ partial class Shell
                                                   : s.wallpaper;
         if (!Path.IsPathRooted(file) || file.StartsWith(@"\\"))
             file = Path.Combine(assets, Path.GetFileName(file));
+        if (file.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
+        {
+            AnimatedWallpaper(file);
+            return;
+        }
         var source = PresentationSource.FromVisual(this);
         double dpi = source == null || source.CompositionTarget == null
                          ? 1
@@ -675,6 +681,7 @@ partial class Shell
             return;
         }
         var wall = new Image { Stretch = Stretch.UniformToFill, Opacity = opacity, Tag = key };
+        StopGif();
         homeBase.Children.Remove(wallpaper);
         homeBase.Children.Insert(0, wall);
         wallpaper = wall;
@@ -695,6 +702,51 @@ partial class Shell
         catch (Exception)
         {
             // A removed or damaged picture leaves the plain background.
+        }
+    }
+    GifPlayer gif;
+    /// The animation runs only while the home page itself is on screen. Ultra Lite and games keep
+    /// the first frame.
+    bool HomeShows
+    {
+        get {
+            return IsVisible && WindowState != WindowState.Minimized && home.IsVisible && page == "" &&
+                   s.mode != 2 && !Gaming;
+        }
+    }
+    void StopGif()
+    {
+        if (gif == null)
+            return;
+        gif.Dispose();
+        gif = null;
+    }
+    void AnimatedWallpaper(string file)
+    {
+        var key = file + "|gif";
+        double opacity = s.brightness / 100.0 * (light ? .44 : 1);
+        if (wallpaper != null && key.Equals(wallpaper.Tag))
+        {
+            wallpaper.Opacity = opacity;
+            if (gif != null)
+                gif.Play(true);
+            return;
+        }
+        StopGif();
+        var wall = new Image { Stretch = Stretch.UniformToFill, Opacity = opacity, Tag = key };
+        homeBase.Children.Remove(wallpaper);
+        homeBase.Children.Insert(0, wall);
+        wallpaper = wall;
+        try
+        {
+            gif = new GifPlayer(file, () => HomeShows);
+            wall.Source = gif.Source;
+            gif.Play(true);
+        }
+        catch (Exception)
+        {
+            // A removed, damaged or too large picture leaves the plain background.
+            StopGif();
         }
     }
     /// Blurs once. A live effect would be computed again with every frame.

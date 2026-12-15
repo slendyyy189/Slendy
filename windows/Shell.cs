@@ -529,7 +529,12 @@ partial class Shell : Window
             if (window == 0)
                 TidyIcons(8000);
         };
-        StateChanged += (o, e) => rootGrid.Margin = M(WindowState == WindowState.Maximized ? 0 : 1);
+        StateChanged += (o, e) =>
+        {
+            rootGrid.Margin = M(WindowState == WindowState.Maximized ? 0 : 1);
+            if (gif != null)
+                gif.Play(true);
+        };
         SizeChanged += (o, e) =>
         {
             resize.Stop();
@@ -759,6 +764,7 @@ partial class Shell : Window
     }
     void DropHome()
     {
+        StopGif();
         homeBase.Children.Clear();
         homeKey = null;
         wallpaper = null;

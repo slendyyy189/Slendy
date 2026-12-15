@@ -11,4 +11,11 @@ $p = Start-Process "$out\compat.exe" -ArgumentList "`"$PSScriptRoot\extension`""
 $p.PriorityClass = 'BelowNormal'
 $p.WaitForExit()
 Get-Content "$out\result.txt"
-exit $p.ExitCode
+$code = $p.ExitCode
+# The GIF wallpaper player, also without a window.
+& "$fx\csc.exe" /nologo /platform:x64 /out:"$out\gif.exe" /r:"$fx\WPF\PresentationCore.dll" /r:"$fx\WPF\WindowsBase.dll" /r:System.Xaml.dll "$PSScriptRoot\Gif.cs" "$root\windows\Animated.cs"
+$g = Start-Process "$out\gif.exe" -NoNewWindow -PassThru -RedirectStandardOutput "$out\gif.txt"
+$g.PriorityClass = 'BelowNormal'
+$g.WaitForExit()
+Get-Content "$out\gif.txt"
+exit ($code + $g.ExitCode)
