@@ -1,4 +1,4 @@
-// Retained tab strip. Elements live as long as their tab and change only what is different.
+﻿// Retained tab strip. Elements live as long as their tab and change only what is different.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -195,7 +195,11 @@ partial class Shell
         b.PreviewMouseMove += (o, e) =>
         {
             if (b.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(b) - start).Length > 9)
-                DragDrop.DoDragDrop(b, id, DragDropEffects.Move);
+            {
+                // No target took the tab: it was dropped outside the strip, as in Chrome.
+                if (DragDrop.DoDragDrop(b, id, DragDropEffects.Move) == DragDropEffects.None)
+                    Detach(id);
+            }
         };
         b.Drop += (o, e) =>
         {
@@ -363,5 +367,44 @@ partial class Shell
             items.Add((Action)(() => Act("move", id, j.ToString())));
         }
         return items.ToArray();
+    }
+    /// A tab dropped over another window of this profile moves there. Dropped elsewhere outside the
+    /// strip it opens in a new window at the mouse. The page loads again at its address and scroll
+    /// position: WebView2 cannot hand a live page to another window.
+    void Detach(int id)
+    {
+        var t = s.Find(id);
+        if (t == null || t.url == "" || incog)
+            return;
+        var mouse = System.Windows.Forms.Control.MousePosition;
+        var screen = new Point(mouse.X, mouse.Y);
+        foreach (var other in Application.Current.Windows.OfType<Shell>())
+        {
+            if (other == this || other.incog || other.profile != profile || !other.IsVisible ||
+                other.WindowState == WindowState.Minimized)
+                continue;
+            var there = other.PointFromScreen(screen);
+            if (there.X < 0 || there.Y < 0 || there.X > other.ActualWidth || there.Y > other.ActualHeight)
+                continue;
+            other.Arrive(new[] { t.url }, true);
+            CloseTab(id);
+            return;
+        }
+        var here = PointFromScreen(screen);
+        bool inside = here.X >= 0 && here.Y >= 0 && here.X <= ActualWidth && here.Y <= ActualHeight;
+        if (inside && (here.Y < HeaderHeight + 30 ||
+                       sideHost.IsVisible && sideHost.InputHitTest(sideHost.PointFromScreen(screen)) != null))
+            return;
+        if (s.tabs.Count(x => x.space == s.space) < 2)
+            return;
+        var w = new Shell(profile, false, root, ++nextWindow);
+        w.WindowStartupLocation = WindowStartupLocation.Manual;
+        w.Left = Left + here.X - 120;
+        w.Top = Top + here.Y - 18;
+        w.Width = Math.Min(ActualWidth, 1280);
+        w.Height = Math.Min(ActualHeight, 860);
+        w.Arrive(new[] { t.url }, false);
+        w.Show();
+        CloseTab(id);
     }
 }
