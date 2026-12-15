@@ -29,6 +29,8 @@ pub struct Preferences {
     pub extensions: bool,
     pub fresh: bool,
     pub lists: bool,
+    /// Open http:// links over HTTPS when the site has it, the engine falls back to http otherwise.
+    pub https_first: bool,
     pub downloads: String,
     pub scales: BTreeMap<String, u16>,
 }
@@ -56,6 +58,7 @@ impl Default for Preferences {
             extensions: false,
             fresh: false,
             lists: true,
+            https_first: true,
             downloads: String::new(),
             scales: BTreeMap::new(),
         }
@@ -83,6 +86,7 @@ impl Preferences {
             "extensions" => &mut self.extensions,
             "fresh" => &mut self.fresh,
             "lists" => &mut self.lists,
+            "https_first" => &mut self.https_first,
             _ => return Err("Unknown setting"),
         };
         *v = !*v;

@@ -51,7 +51,7 @@ fn call(args: Vec<String>) -> Result<String, String> {
     let window = arg(5).parse::<u32>().unwrap_or_default();
     // Work that does not touch the session, some of it runs on worker threads of the host.
     match op {
-        "filters" => return filters::load(a),
+        "filters" => return filters::load(a, b == "strict"),
         "unfilter" => {
             filters::unload();
             return Ok(String::new());

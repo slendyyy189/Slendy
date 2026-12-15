@@ -67,7 +67,7 @@ class Completed
 class Preferences
 {
     public bool lazy, adjacent, foreground, wheel, bar, home_button, suggestions, online, autofill, swipes, gestures,
-        ask_download, keep_last, minimal, unload, gpu_window, extensions, fresh, lists;
+        ask_download, keep_last, minimal, unload, gpu_window, extensions, fresh, lists, https_first;
     public string homepage, downloads;
 }
 class State

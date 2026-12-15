@@ -1659,6 +1659,10 @@ partial class Shell
     {
         Label(p, "Блокировка рекламы и трекеров");
         Options(p, new[] { "Выкл", "Стандарт", "Строго" }, s.protection, i => Act("protect", i));
+        if (s.protection == 2)
+            p.Children.Add(Note("Строгий режим добавляет списки Fanboy Annoyances и Peter Lowe: убирает окна о cookies, " +
+                                "всплывающие виджеты и больше рекламных серверов. Отдельные сайты могут работать хуже — " +
+                                "добавьте их в исключения."));
         SwitchRow(p, "Подписки EasyList · скачать и обновлять", "lists", s.preferences.lists);
         if (s.preferences.lists)
             p.Children.Add(Item("\uE72C", "Обновить подписки", listStatus, async () => await UpdateLists()));
@@ -1682,6 +1686,16 @@ partial class Shell
             var d = item;
             p.Children.Add(Item("\uE73E", d, L("Исключение") + "   ×", () => Act("except", 0, d)));
         }
+        SwitchRow(p, "HTTPS-First · после перезапуска", "https_first", s.preferences.https_first);
+        p.Children.Add(Note("Ссылки http:// сначала открываются по HTTPS. Если сайт его не поддерживает, " +
+                            "движок возвращается к http."));
+        p.Children.Add(Way("\uE968", "Зашифрованный DNS Windows", "", () =>
+                                                                  {
+                                                                      try { Process.Start("ms-settings:network-status"); }
+                                                                      catch (Exception) { }
+                                                                  }));
+        p.Children.Add(Note("WebView2 не даёт браузеру включить DNS по HTTPS только для себя. Windows 11 шифрует DNS " +
+                            "для всех программ: Параметры → Сеть → свойства подключения → Шифрование DNS."));
         p.Children.Add(Way("\uE727", "Приватное окно", "", () => Launch("--private")));
         var view = views.Values.FirstOrDefault(v => v.Alive() != null);
         if (view == null)

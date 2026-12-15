@@ -143,26 +143,42 @@ pub fn generic(page: &str, classes: &str, ids: &str) -> String {
     }
     css
 }
-fn newest(dir: &Path) -> Option<std::time::SystemTime> {
-    fs::read_dir(dir)
-        .ok()?
+fn lists(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut all: Vec<_> = fs::read_dir(dir)
+        .into_iter()
         .flatten()
-        .filter(|f| f.path().extension().is_some_and(|e| e == "txt"))
+        .flatten()
+        .map(|f| f.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "txt"))
+        .collect();
+    all.sort();
+    all
+}
+/// Runs on a worker thread. The compiled engine is cached beside the lists. The strict level
+/// adds the lists of the `strict` folder, which may hide more and break more.
+pub fn load(root: &str, strict: bool) -> Result<String, String> {
+    let dir = Path::new(root);
+    let mut files = lists(dir);
+    if strict {
+        files.extend(lists(&dir.join("strict")));
+    }
+    let Some(changed) = files
+        .iter()
         .filter_map(|f| f.metadata().ok()?.modified().ok())
         .max()
-}
-/// Runs on a worker thread. The compiled engine is cached beside the lists.
-pub fn load(root: &str) -> Result<String, String> {
-    let dir = Path::new(root);
-    let Some(changed) = newest(dir) else {
+    else {
         unload();
         return Ok("0".into());
     };
-    let cache = dir.join(concat!("engine-", env!("CARGO_PKG_VERSION"), ".dat"));
+    let version = concat!("engine-", env!("CARGO_PKG_VERSION"));
+    let cache = dir.join(format!(
+        "{version}{}.dat",
+        if strict { "-strict" } else { "" }
+    ));
     // Caches of older versions are 7 MB each and are never read again.
     for f in fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = f.file_name().to_string_lossy().into_owned();
-        if name.starts_with("engine-") && name.ends_with(".dat") && f.path() != cache {
+        if name.starts_with("engine-") && name.ends_with(".dat") && !name.starts_with(version) {
             let _ = fs::remove_file(f.path());
         }
     }
@@ -174,22 +190,17 @@ pub fn load(root: &str) -> Result<String, String> {
         if let Ok(data) = fs::read(&cache) {
             if engine.deserialize(&data).is_ok() {
                 *ENGINE.write().unwrap_or_else(|e| e.into_inner()) = Some(engine);
-                return Ok("1".into());
+                return Ok(files.len().to_string());
             }
         }
     }
     let mut set = FilterSet::new(false);
-    let mut files = 0;
-    for f in fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
-        let path = f.path();
-        if path.extension().is_some_and(|e| e == "txt") {
-            let text = fs::read(&path).map_err(|e| e.to_string())?;
-            set.add_filter_list(
-                String::from_utf8_lossy(&text).into_owned(),
-                ParseOptions::default(),
-            );
-            files += 1;
-        }
+    for path in &files {
+        let text = fs::read(path).map_err(|e| e.to_string())?;
+        set.add_filter_list(
+            String::from_utf8_lossy(&text).into_owned(),
+            ParseOptions::default(),
+        );
     }
     let engine = Engine::new_with_filter_set(set);
     let tmp = dir.join("engine.tmp");
@@ -197,7 +208,7 @@ pub fn load(root: &str) -> Result<String, String> {
         let _ = fs::rename(&tmp, &cache);
     }
     *ENGINE.write().unwrap_or_else(|e| e.into_inner()) = Some(engine);
-    Ok(files.to_string())
+    Ok(files.len().to_string())
 }
 pub fn unload() {
     *ENGINE.write().unwrap_or_else(|e| e.into_inner()) = None;
@@ -221,7 +232,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let root = dir.to_str().unwrap();
         configure(1, &["own.example".into()], &["allowed.example".into()]);
-        assert_eq!(load(root).unwrap(), "0");
+        assert_eq!(load(root, false).unwrap(), "0");
         assert!(verdict(
             "https://a.doubleclick.net/x.js",
             "https://news.example/",
@@ -238,7 +249,7 @@ mod tests {
         )
         .unwrap();
         for expected in ["1", "1"] {
-            assert_eq!(load(root).unwrap(), expected);
+            assert_eq!(load(root, false).unwrap(), expected);
             assert!(verdict(
                 "https://banner.example/ad.js",
                 "https://news.example/",
@@ -282,6 +293,28 @@ mod tests {
             assert_eq!(generic("https://allowed.example/", "adsbygoogle", ""), "");
             unload();
         }
+        // Strict lists count only on the strict level, with their own cache.
+        fs::create_dir_all(dir.join("strict")).unwrap();
+        fs::write(dir.join("strict").join("annoy.txt"), "||cookies.example^\n").unwrap();
+        assert_eq!(load(root, false).unwrap(), "1");
+        assert!(!verdict(
+            "https://cookies.example/c.js",
+            "https://news.example/",
+            6
+        ));
+        assert_eq!(load(root, true).unwrap(), "2");
+        assert!(verdict(
+            "https://cookies.example/c.js",
+            "https://news.example/",
+            6
+        ));
+        assert!(dir
+            .join(concat!("engine-", env!("CARGO_PKG_VERSION"), "-strict.dat"))
+            .exists());
+        assert!(dir
+            .join(concat!("engine-", env!("CARGO_PKG_VERSION"), ".dat"))
+            .exists());
+        unload();
         assert!(verdict("https://own.example/a", "https://news.example/", 3));
         configure(0, &[], &[]);
         assert!(!verdict(

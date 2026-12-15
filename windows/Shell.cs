@@ -129,6 +129,8 @@ partial class Shell : Window
         Change(op, id, a, b, c);
         if (op == "protect" || op == "rule" || op == "theme" || op == "downloadDir")
             RefreshSites();
+        if (op == "protect")
+            ProtectionChanged();
         Render();
         if (new[] { "clear", "forget", "period", "retention", "nohistory" }.Contains(op))
             TidyIcons();

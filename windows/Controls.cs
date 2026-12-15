@@ -546,7 +546,11 @@ partial class Shell
         { "easylist.txt", "https://easylist.to/easylist/easylist.txt" },
         { "easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt" },
         { "ruadlist.txt", "https://easylist-downloads.adblockplus.org/advblock.txt" },
-        { "easylistgermany.txt", "https://easylist.to/easylistgermany/easylistgermany.txt" }
+        { "easylistgermany.txt", "https://easylist.to/easylistgermany/easylistgermany.txt" },
+        // Strict level only: cookie notices, pop-ups, widgets and more ad servers. Can break some sites.
+        { @"strict\fanboy-annoyance.txt", "https://secure.fanboy.co.nz/fanboy-annoyance.txt" },
+        { @"strict\peter-lowe.txt",
+          "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext" }
     };
     static string ListFolder
     {
@@ -564,6 +568,20 @@ partial class Shell
             yield return "ruadlist.txt";
         if (locale == "de")
             yield return "easylistgermany.txt";
+        if (s.protection == 2)
+        {
+            yield return @"strict\fanboy-annoyance.txt";
+            yield return @"strict\peter-lowe.txt";
+        }
+    }
+    /// The strict level loads more lists: compile them again, download what is missing.
+    async void ProtectionChanged()
+    {
+        if (!s.preferences.lists)
+            return;
+        await LoadLists();
+        if (WantedLists().Any(n => !File.Exists(Path.Combine(ListFolder, n))))
+            await UpdateLists();
     }
     /// Called after the window is visible. Nothing is downloaded unless the user enabled the lists.
     async void StartFilters()
@@ -582,12 +600,15 @@ partial class Shell
     }
     async Task LoadLists()
     {
-        var n = await Aside("filters", ListFolder);
+        int from = window;
+        string strict = s.protection == 2 ? "strict" : "";
+        var n = await Task.Run(() => Raw(from, "filters", 0, ListFolder, strict, ""));
         listsReady = !n.StartsWith("!") && n != "0";
         if (listsReady)
         {
-            var dates = Directory.GetFiles(ListFolder, "*.txt").Select(File.GetLastWriteTime).ToArray();
-            listStatus = dates.Length + " · " + dates.Max().ToString("g");
+            var dates = WantedLists().Select(x => Path.Combine(ListFolder, x)).Where(File.Exists)
+                                     .Select(File.GetLastWriteTime).ToArray();
+            listStatus = dates.Length == 0 ? "" : dates.Length + " · " + dates.Max().ToString("g");
         }
         foreach (var w in windows)
             w.RefreshSites();
@@ -601,7 +622,7 @@ partial class Shell
         try
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            Directory.CreateDirectory(ListFolder);
+            Directory.CreateDirectory(Path.Combine(ListFolder, "strict"));
             foreach (var name in WantedLists().ToArray())
             {
                 string to = Path.Combine(ListFolder, name);

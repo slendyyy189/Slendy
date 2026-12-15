@@ -12,7 +12,7 @@ fn main() {
     let before = private_mb();
     let started = std::time::Instant::now();
     filters::configure(1, &[], &[]);
-    let files = filters::load(&dir).unwrap();
+    let files = filters::load(&dir, std::env::args().any(|a| a == "--strict")).unwrap();
     println!(
         "lists {files}, load {} ms, engine private memory about {} MB",
         started.elapsed().as_millis(),

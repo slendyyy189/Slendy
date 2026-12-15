@@ -212,7 +212,10 @@ partial class Shell : BrowserEngine
             environment = CoreWebView2Environment.CreateAsync(
                 null, Path.Combine(root, "Web"),
                 new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = s.preferences.extensions && !incog,
-                                                     Language = locale });
+                                                     Language = locale,
+                                                     // The engine's own upgrade: it tries HTTPS and falls back to http.
+                                                     AdditionalBrowserArguments = s.preferences.https_first
+                                                         ? "--enable-features=HttpsUpgrades" : "" });
         return environment;
     }
     void Hide(int id, WebView2 v)
