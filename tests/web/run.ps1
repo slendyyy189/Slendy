@@ -7,7 +7,11 @@ New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "$root\bin\Microsoft.Web.WebView2.Core.dll", "$root\bin\WebView2Loader.dll" $out -Force
 & "$fx\csc.exe" /nologo /platform:x64 /out:"$out\compat.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:"$out\Microsoft.Web.WebView2.Core.dll" "$PSScriptRoot\Compat.cs" "$root\windows\Connections.cs"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-$p = Start-Process "$out\compat.exe" -ArgumentList "`"$PSScriptRoot\extension`"" -NoNewWindow -PassThru -RedirectStandardOutput "$out\result.txt"
+# WebView2 cannot install an extension from a long path, so the test extension goes to a short one,
+# as Slendy copies imported extensions into the profile.
+Remove-Item "$out\ext" -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item "$PSScriptRoot\extension" "$out\ext" -Recurse
+$p = Start-Process "$out\compat.exe" -ArgumentList "`"$out\ext`"" -NoNewWindow -PassThru -RedirectStandardOutput "$out\result.txt"
 $p.PriorityClass = 'BelowNormal'
 $p.WaitForExit()
 Get-Content "$out\result.txt"

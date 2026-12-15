@@ -204,21 +204,24 @@ window.report=()=>r;
         if (!(bool)b["sw"]) problems.Add("Service Worker");
         var errs = (System.Collections.ArrayList)b["errors"];
         if (errs.Count > 0) problems.Add("errors: " + string.Join(" | ", errs.ToArray()));
-        Console.WriteLine(string.Format("{0,-34} {1}  ws {2}->{3}  sse {4}->{5}  fetch {6}->{7}  sockets opened {8}{9}",
-            name, problems.Count == 0 ? "PASS" : "FAIL", a["ws"], b["ws"], a["sse"], b["sse"], a["fetch"], b["fetch"],
-            sockets - before, filter ? "  intercepted " + intercepted : ""));
-        foreach (var p in problems)
-            Console.WriteLine("  - " + p);
         // A known engine fact: suspending closes WebSockets. Slendy therefore never suspends such pages;
         // if a later engine keeps them open, this line says so and the guard may be revisited.
+        string note = null;
         if (name.EndsWith("WebSocket lost"))
         {
             bool lost = problems.Count == 2 && problems[0] == "WebSocket closed";
-            Console.WriteLine(lost ? "  expected: the engine still closes WebSockets of suspended pages"
-                                   : "  NOTE: the engine no longer closes WebSockets on suspend");
+            note = lost ? "  expected: the engine still closes WebSockets of suspended pages"
+                        : "  NOTE: the engine no longer closes WebSockets on suspend";
             if (lost)
                 problems.Clear();
         }
+        Console.WriteLine(string.Format("{0,-34} {1}  ws {2}->{3}  sse {4}->{5}  fetch {6}->{7}  sockets opened {8}{9}",
+            name, problems.Count == 0 ? "PASS" : "FAIL", a["ws"], b["ws"], a["sse"], b["sse"], a["fetch"], b["fetch"],
+            sockets - before, filter ? "  intercepted " + intercepted : ""));
+        if (note != null)
+            Console.WriteLine(note);
+        foreach (var p in problems)
+            Console.WriteLine("  - " + p);
         if (problems.Count > 0)
             failed++;
         c.Close();
