@@ -1,4 +1,4 @@
-// Mouse, navigation options, find bar, page menu, request filters and extensions.
+﻿// Mouse, navigation options, find bar, page menu, request filters and extensions.
 using System;
 using System.IO;
 using System.Linq;
@@ -496,6 +496,52 @@ partial class Shell
         {
         }
     }
+    /// Generic list rules hide elements by class or id on any site. The page is asked which classes and
+    /// ids it uses, only new ones each pass; the core answers with the matching rules (filters::generic).
+    /// Three passes: the parsed document, then content added by scripts after 2 and 6 seconds.
+    async void HideGeneric(CoreWebView2 core)
+    {
+        foreach (var wait in new[] { 0, 2000, 4000 })
+        {
+            if (wait > 0)
+                await Task.Delay(wait);
+            if (!listsReady || s.protection == 0)
+                return;
+            string at, found;
+            try
+            {
+                at = core.Source;
+                if (!Web(at))
+                    return;
+                found = await core.ExecuteScriptAsync(
+                    "(()=>{const k='" + Marker + "c';if(!window[k])Object.defineProperty(window,k,{value:new Set()});" +
+                    "const seen=window[k],c=[],i=[];let n=0;for(const e of document.querySelectorAll('[class],[id]')){" +
+                    "if(++n>20000||c.length+i.length>8000)break;for(const x of e.classList)if(!seen.has('.'+x)){seen.add('.'+x);" +
+                    "c.push(x)}if(e.id&&!seen.has('#'+e.id)){seen.add('#'+e.id);i.push(e.id)}}return{c:c.join(' '),i:i.join(' ')}})()");
+            }
+            catch (Exception)
+            {
+                return;
+            }
+            var names = json.Deserialize<Dictionary<string, string>>(found);
+            if (names == null || core.Source != at || (names["c"] == "" && names["i"] == ""))
+                continue;
+            var css = Raw(window, "cosmetic", 0, at, names["c"] == "" ? " " : names["c"], names["i"]);
+            if (css == "" || css.StartsWith("!"))
+                continue;
+            var text = new StringBuilder();
+            Quote(text, css);
+            try
+            {
+                await core.ExecuteScriptAsync("(()=>{const s=new CSSStyleSheet();s.replaceSync(" + text +
+                                              ");document.adoptedStyleSheets=[...document.adoptedStyleSheets,s]})()");
+            }
+            catch (Exception)
+            {
+                return;
+            }
+        }
+    }
     static readonly Dictionary<string, string> Subscriptions = new Dictionary<string, string> {
         { "easylist.txt", "https://easylist.to/easylist/easylist.txt" },
         { "easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt" },
@@ -672,7 +718,9 @@ partial class Shell
             view.ZoomFactor = factor;
     }
     // No host bridge. Only trusted, modified link clicks open a web URL. The second half remembers
-    // that the user edited a form, so the tab is neither suspended nor unloaded.
+    // that the user edited a form, so the tab is neither suspended nor unloaded. The last part counts
+    // open WebSocket, EventSource and WebRTC connections: suspending a page closes its WebSockets for
+    // good (tests/web/Compat.cs), which broke chats, friend lists and online status.
     static readonly string LinkScript = @"(()=>{const open=window.open.bind(window);
  const follow=e=>{
  if(!e.isTrusted||e.altKey||!(e.button===1||e.button===0&&e.ctrlKey))return;
@@ -687,7 +735,7 @@ partial class Shell
  own(window,'" + Marker + @"',{value:()=>edited});
  addEventListener('input',e=>{if(e.isTrusted)edited=true},{capture:true,passive:true});
  addEventListener('submit',()=>{edited=false},true);
- })();";
+ })();" + Connections.Script(Marker + "l");
     const string GestureScript = @"(()=>{let start=null;
  addEventListener('pointerdown',e=>{start=e.isTrusted&&e.button===2?[e.clientX,e.clientY]:null},true);
  addEventListener('contextmenu',e=>{if(!start||!e.isTrusted)return;

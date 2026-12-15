@@ -109,6 +109,40 @@ pub fn cosmetic(page: &str) -> String {
     }
     css
 }
+/// Generic rules such as `##.adsbygoogle` hide elements on every site. They are looked up for the
+/// classes and ids the page really uses, as Brave does, instead of one huge style sheet.
+pub fn generic(page: &str, classes: &str, ids: &str) -> String {
+    let rules = RULES.read().unwrap_or_else(|e| e.into_inner());
+    if rules.level == 0 || rules.exceptions.contains(&host(page)) {
+        return String::new();
+    }
+    drop(rules);
+    let engine = ENGINE.read().unwrap_or_else(|e| e.into_inner());
+    let Some(engine) = engine.as_ref() else {
+        return String::new();
+    };
+    let resources = engine.url_cosmetic_resources(page);
+    if resources.generichide {
+        return String::new();
+    }
+    let mut list = engine.hidden_class_id_selectors(
+        classes.split_whitespace().take(4000),
+        ids.split_whitespace().take(4000),
+        &resources.exceptions,
+    );
+    list.retain(|s| !s.contains(['{', '}', '<']) && !s.contains("/*"));
+    list.sort();
+    list.dedup();
+    let mut css = String::new();
+    for s in list {
+        if css.len() > 200_000 {
+            break;
+        }
+        css.push_str(&s);
+        css.push_str("{display:none!important}\n");
+    }
+    css
+}
 fn newest(dir: &Path) -> Option<std::time::SystemTime> {
     fs::read_dir(dir)
         .ok()?
@@ -125,6 +159,13 @@ pub fn load(root: &str) -> Result<String, String> {
         return Ok("0".into());
     };
     let cache = dir.join(concat!("engine-", env!("CARGO_PKG_VERSION"), ".dat"));
+    // Caches of older versions are 7 MB each and are never read again.
+    for f in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = f.file_name().to_string_lossy().into_owned();
+        if name.starts_with("engine-") && name.ends_with(".dat") && f.path() != cache {
+            let _ = fs::remove_file(f.path());
+        }
+    }
     let fresh = fs::metadata(&cache)
         .and_then(|m| m.modified())
         .is_ok_and(|t| t >= changed);
@@ -193,7 +234,7 @@ mod tests {
         ));
         fs::write(
             dir.join("easylist.txt"),
-            "[Adblock Plus 2.0]\n! Title: T\n||banner.example^$third-party\n@@||banner.example/ok.js\n/adframe.$subdocument\nnews.example##.ad-box\nnews.example##.x{}y\n",
+            "[Adblock Plus 2.0]\n! Title: T\n||banner.example^$third-party\n@@||banner.example/ok.js\n/adframe.$subdocument\nnews.example##.ad-box\nnews.example##.x{}y\n##.adsbygoogle\n###top-ad\nquiet.example#@#.adsbygoogle\n",
         )
         .unwrap();
         for expected in ["1", "1"] {
@@ -233,6 +274,12 @@ mod tests {
                 ".ad-box{display:none!important}\n"
             );
             assert_eq!(cosmetic("https://other.example/"), "");
+            assert_eq!(
+                generic("https://other.example/", "card adsbygoogle", "top-ad main"),
+                "#top-ad{display:none!important}\n.adsbygoogle{display:none!important}\n"
+            );
+            assert_eq!(generic("https://quiet.example/", "adsbygoogle", ""), "");
+            assert_eq!(generic("https://allowed.example/", "adsbygoogle", ""), "");
             unload();
         }
         assert!(verdict("https://own.example/a", "https://news.example/", 3));

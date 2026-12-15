@@ -55,7 +55,7 @@ impl Default for Preferences {
             gpu_window: false,
             extensions: false,
             fresh: false,
-            lists: false,
+            lists: true,
             downloads: String::new(),
             scales: BTreeMap::new(),
         }

@@ -8,8 +8,11 @@ pub const PERMISSION_OR_DOWNLOAD: u32 = 8;
 pub const SUSPENDED: u32 = 16;
 pub const GAME_DETECTED: u32 = 32;
 pub const DIRTY: u32 = 64;
+/// An open WebSocket, EventSource or WebRTC connection: chats, friend lists, online status.
+/// Suspending the page would close its WebSockets for good.
+pub const CONNECTED: u32 = 128;
 pub const DISQUALIFIED: u32 =
-    VISIBLE | AUDIO | LOADING | PERMISSION_OR_DOWNLOAD | SUSPENDED | DIRTY;
+    VISIBLE | AUDIO | LOADING | PERMISSION_OR_DOWNLOAD | SUSPENDED | DIRTY | CONNECTED;
 pub fn action(s: &State, id: u32, flags: u32, age: u32, manual: bool) -> &'static str {
     let Some(tab) = s.tabs.iter().find(|t| t.id == id) else {
         return "missing";
@@ -87,6 +90,7 @@ fn discard_is_explicit() {
     assert_eq!(action(&s, 1, SUSPENDED, 1800, false), "discard");
     assert_eq!(action(&s, 1, SUSPENDED | AUDIO, 1800, false), "busy");
     assert_eq!(action(&s, 1, SUSPENDED | DIRTY, 1800, false), "busy");
+    assert_eq!(action(&s, 1, SUSPENDED | CONNECTED, 1800, false), "busy");
     assert_eq!(action(&s, 1, SUSPENDED, 1799, false), "busy");
 }
 #[test]
@@ -100,6 +104,7 @@ fn exemptions_win_even_when_gaming() {
         PERMISSION_OR_DOWNLOAD,
         SUSPENDED,
         DIRTY,
+        CONNECTED,
     ] {
         assert_ne!(action(&s, 1, flag | GAME_DETECTED, 3600, false), "sleep");
         assert_ne!(action(&s, 1, flag, 3600, true), "sleep")

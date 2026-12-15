@@ -1,13 +1,13 @@
 mod bookmarks;
 mod downloads;
-mod filters;
+pub mod filters;
 mod locale;
 mod migrate;
 pub mod model;
 pub mod navigation;
 mod policy;
 pub mod preferences;
-mod resources;
+pub mod resources;
 mod shortcuts;
 mod sqlite;
 mod storage;
@@ -55,7 +55,8 @@ fn call(args: Vec<String>) -> Result<String, String> {
             return Ok(String::new());
         }
         "plausible" => return Ok(u8::from(filters::plausible(a)).to_string()),
-        "cosmetic" => return Ok(filters::cosmetic(a)),
+        "cosmetic" if b.is_empty() && c.is_empty() => return Ok(filters::cosmetic(a)),
+        "cosmetic" => return Ok(filters::generic(a, b, c)),
         "catalog" => return Ok(locale::catalog(a)),
         "chord" => {
             let chord = shortcuts::chord(a, b.contains('c'), b.contains('s'), b.contains('a'));

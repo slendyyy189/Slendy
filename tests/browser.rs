@@ -179,3 +179,18 @@ fn settings_take_addresses_and_not_words() {
         .apply("engine", 0, "http://example.com/?q={q}", "", "")
         .is_err());
 }
+#[test]
+fn blocker_lists_switched_on_once() {
+    let mut s: State =
+        serde_json::from_str(r#"{"protection":1,"preferences":{"lists":false}}"#).unwrap();
+    s.upgrade_shield();
+    assert!(s.preferences.lists);
+    s.preferences.lists = false;
+    s.upgrade_shield();
+    assert!(!s.preferences.lists, "a later choice is kept");
+    let mut off: State =
+        serde_json::from_str(r#"{"protection":0,"preferences":{"lists":false}}"#).unwrap();
+    off.upgrade_shield();
+    assert!(!off.preferences.lists);
+    assert!(State::default().preferences.lists);
+}

@@ -19,6 +19,7 @@ pub struct Store(Option<Sender<Job>>);
 fn read(p: &Path) -> Option<State> {
     let mut s: State = serde_json::from_slice(&fs::read(p).ok()?).ok()?;
     crate::shortcuts::upgrade(&mut s.keys);
+    s.upgrade_shield();
     s.valid().then_some(s)
 }
 /// `sound` tells that session.json on disk was validated or written by this process.

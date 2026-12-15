@@ -1,4 +1,4 @@
-// WebView2 adapter: environment, page events, sleeping, measurements, commands.
+﻿// WebView2 adapter: environment, page events, sleeping, measurements, commands.
 using System;
 using System.IO;
 using System.Linq;
@@ -87,6 +87,7 @@ partial class Shell : BrowserEngine
     Dictionary<int, string> mainUri = new Dictionary<int, string>();
     Dictionary<int, byte[]> pageUri = new Dictionary<int, byte[]>();
     HashSet<int> loading = new HashSet<int>(), granted = new HashSet<int>(), edited = new HashSet<int>(),
+                 connected = new HashSet<int>(),
                  popups = new HashSet<int>();
     List<int> pair = new List<int>();
     static List<CoreWebView2DownloadOperation> downloads = new List<CoreWebView2DownloadOperation>();
@@ -189,6 +190,7 @@ partial class Shell : BrowserEngine
         loading.Remove(id);
         granted.Remove(id);
         edited.Remove(id);
+        connected.Remove(id);
         popups.Remove(id);
         mainUri.Remove(id);
         pageUri.Remove(id);
@@ -323,6 +325,7 @@ partial class Shell : BrowserEngine
             v.Visibility = Visibility.Visible;
             inactive.Remove(id);
             edited.Remove(id);
+            connected.Remove(id);
             return;
         }
         v = CreateView(id);
@@ -466,6 +469,7 @@ partial class Shell : BrowserEngine
                 Trace(id, v, core);
         };
         core.ContentLoading += (o, e) => HideAds(core);
+        core.DOMContentLoaded += (o, e) => HideGeneric(core);
         core.NavigationCompleted += (o, e) =>
         {
             if (!Live(id, v))
@@ -874,7 +878,7 @@ partial class Shell : BrowserEngine
     class Probe
     {
         public bool edited;
-        public int y;
+        public int y, live;
     }
     class Sample
     {
@@ -889,8 +893,10 @@ partial class Shell : BrowserEngine
         // A focused frame of another site may hold a form that cannot be checked, so it counts as edited.
         var script = "(()=>{const w=f=>{try{if(f['" + Marker + "']&&f['" + Marker +
                      "']())return true}catch(e){}for(let i=0;i<f.frames.length&&i<50;i++)try{if(w(f.frames[i]))return " +
-                     "true}catch(e){}return false};const a=document.activeElement;return{edited:w(window)||" +
-                     "!!a&&a.tagName=='IFRAME',y:Math.max(0,Math.round(scrollY))}})()";
+                     "true}catch(e){}return false};const c=f=>{let n=0;try{n=f['" + Marker + "l']?f['" + Marker +
+                     "l']():0}catch(e){}for(let i=0;i<f.frames.length&&i<50;i++)n+=c(f.frames[i]);return n};" +
+                     "const a=document.activeElement;return{edited:w(window)||" +
+                     "!!a&&a.tagName=='IFRAME',y:Math.max(0,Math.round(scrollY)),live:c(window)}})()";
         try
         {
             var run = web.ExecuteScriptAsync(script);
@@ -936,7 +942,7 @@ partial class Shell : BrowserEngine
         var web = v.Alive();
         return (v.Visibility == Visibility.Visible ? 1 : 0) | (web.IsDocumentPlayingAudio ? 2 : 0) |
                (loading.Contains(id) ? 4 : 0) | (Busy(id) ? 8 : 0) | (web.IsSuspended ? 16 : 0) | (Gaming ? 32 : 0) |
-               (edited.Contains(id) ? 64 : 0);
+               (edited.Contains(id) ? 64 : 0) | (connected.Contains(id) ? 128 : 0);
     }
     async Task Doze(int id, string manual = "")
     {
@@ -949,9 +955,11 @@ partial class Shell : BrowserEngine
             return;
         if (found == null || found.edited)
             edited.Add(id);
+        if (found != null && found.live > 0)
+            connected.Add(id);
         if (manual != "" && Call("policy", id, Flags(id, v).ToString(), "0", manual) != "sleep")
             return;
-        if (v.Visibility == Visibility.Visible || edited.Contains(id))
+        if (v.Visibility == Visibility.Visible || edited.Contains(id) || connected.Contains(id))
             return;
         try
         {
