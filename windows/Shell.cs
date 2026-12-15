@@ -1,4 +1,4 @@
-﻿// The window: life cycle, themes, retained layout.
+// The window: life cycle, themes, retained layout.
 using System;
 using System.IO;
 using System.Linq;
@@ -562,6 +562,18 @@ partial class Shell : Window
         Width = Math.Min(1490, SystemParameters.WorkArea.Width - 24);
         Height = Math.Min(880, SystemParameters.WorkArea.Height - 20);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        // Tests put every window of the process on a monitor the owner does not use.
+        var origin = (Environment.GetEnvironmentVariable("SLENDY_TEST_ORIGIN") ?? "").Split(',');
+        int ox, oy;
+        if (origin.Length == 2 && int.TryParse(origin[0], out ox) && int.TryParse(origin[1], out oy))
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = ox + window * 30;
+            Top = oy + window * 30;
+            Width = 1400;
+            Height = 860;
+            return;
+        }
         var b = s.bounds.Split(',');
         if (b.Length != 5 || window != 0)
             return;
@@ -612,7 +624,7 @@ partial class Shell : Window
     double SideWidth
     {
         get {
-            return Compact ? 50 : Math.Max(216, Math.Min(252, ActualWidth * .17));
+            return Compact ? 52 : Math.Max(216, Math.Min(252, ActualWidth * .17));
         }
     }
     /// Compact: icons only. Auto is compact while a site is on screen and full on the home page.

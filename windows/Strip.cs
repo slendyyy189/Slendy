@@ -403,6 +403,14 @@ partial class Shell
         w.Top = Top + here.Y - 18;
         w.Width = Math.Min(ActualWidth, 1280);
         w.Height = Math.Min(ActualHeight, 860);
+        // The new window stays on the monitor where the tab was dropped.
+        var area = System.Windows.Forms.Screen.FromPoint(mouse).WorkingArea;
+        var near = PointFromScreen(new Point(area.Left, area.Top));
+        var far = PointFromScreen(new Point(area.Right, area.Bottom));
+        w.Width = Math.Min(w.Width, far.X - near.X);
+        w.Height = Math.Min(w.Height, far.Y - near.Y);
+        w.Left = Math.Max(Left + near.X, Math.Min(w.Left, Left + far.X - w.Width));
+        w.Top = Math.Max(Top + near.Y, Math.Min(w.Top, Top + far.Y - w.Height));
         w.Arrive(new[] { t.url }, false);
         w.Show();
         CloseTab(id);

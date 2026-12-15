@@ -389,9 +389,9 @@ try {
         Check 'an empty field returns to the home page of Slendy' (Wait-For { !(Find-Button $w 'Домашняя страница') })
         Open-Url $w 'slendy://settings'
         Push-Button $w 'Производительность'
-        Push-Button $w '30'
-        Check 'a ready value is chosen' (Wait-For { (Find-Button $w '30').Current.ItemStatus -eq 'selected' })
-        Push-Button $w '10'
+        Push-Button $w '30 мин'
+        Check 'a ready value is chosen' (Wait-For { (Find-Button $w '30 мин').Current.ItemStatus -eq 'selected' })
+        Push-Button $w '10 мин'
         Push-Button $w 'Приватность'
         [void](Set-Edit 'Заблокировать домен' 'ads.example.com')
         Push-Button $w 'Добавить · Заблокировать домен'

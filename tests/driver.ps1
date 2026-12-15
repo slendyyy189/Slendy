@@ -111,6 +111,9 @@ function Wait-For([scriptblock]$test, [double]$seconds = 8) {
     } while ([DateTime]::UtcNow -lt $end)
     $null
 }
+# Every test window opens on a secondary monitor, the primary one stays untouched.
+$other = [Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Sort-Object { $_.Bounds.Left } | Select-Object -First 1
+if ($other) { $env:SLENDY_TEST_ORIGIN = "$($other.WorkingArea.Left + 40),$($other.WorkingArea.Top + 40)" }
 function Start-Slendy([string]$exe, [string]$profile, [string[]]$more = @()) {
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$Port --disable-features=CalculateNativeWinOcclusion"
     $p = Start-Process $exe (@("--profile=$profile") + $more) -PassThru
@@ -118,11 +121,12 @@ function Start-Slendy([string]$exe, [string]$profile, [string[]]$more = @()) {
     $p
 }
 function Hide-Window($window) {
-    # Next to a second monitor on the left, if there is one, so the primary one stays free.
+    # Windows already open on a secondary monitor (SLENDY_TEST_ORIGIN). Without one they go beside the screen.
+    if ($env:SLENDY_TEST_ORIGIN) { return }
     $h = [IntPtr]$window.Current.NativeWindowHandle
     $box = [SlendyTest.Native]::Box($h)
     $all = [Windows.Forms.SystemInformation]::VirtualScreen
-    [SlendyTest.Native]::Aside($h, $(if ($all.Left -lt 0) { $all.Left - ($box[2] - $box[0]) + 4 } else { $all.Right - 4 }))
+    [SlendyTest.Native]::Aside($h, $all.Right - 4)
 }
 function Get-Windows($process) {
     @($Uia::RootElement.FindAll($Near, (New-Rule $Uia::ProcessIdProperty $process.Id)) | Where-Object { $_.Current.Name -like 'Slendy*' })

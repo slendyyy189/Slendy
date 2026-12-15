@@ -1,4 +1,4 @@
-﻿// Toolbar, address field with local suggestions, sidebar and the home page.
+// Toolbar, address field with local suggestions, sidebar and the home page.
 using System;
 using System.IO;
 using System.Linq;
@@ -452,7 +452,7 @@ partial class Shell
     }
     Border Sidebar(bool mini)
     {
-        var p = new DockPanel { Margin = M(mini ? 5 : 9) };
+        var p = new DockPanel { Margin = mini ? new Thickness(3, 9, 5, 9) : M(9) };
         var a = new StackPanel();
         string[] names = { "Главная", "Закладки", "История", "Загрузки" },
                  tips = { "Главная · поиск и быстрые ссылки Slendy", "Закладки", "История", "Загрузки" },
