@@ -1,4 +1,4 @@
-// Data exchanged with SlendyCore.dll and the native boundary.
+﻿// Data exchanged with SlendyCore.dll and the native boundary.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -76,7 +76,7 @@ class State
     public Dictionary<string, string> keys;
     public Completed[] completed;
     public Preferences preferences;
-    public string[] rules, exceptions;
+    public string[] rules, exceptions, awake;
     public Link[] tiles, favorites;
     public string notes;
 
@@ -111,6 +111,7 @@ class State
         preferences = old.preferences;
         rules = old.rules;
         exceptions = old.exceptions;
+        awake = old.awake;
         tiles = old.tiles;
         favorites = old.favorites;
         notes = old.notes;

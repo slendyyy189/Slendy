@@ -1011,6 +1011,8 @@ partial class Shell
                       Reload(false);
                   });
         p.Children.Add(Note(L("Заблокировано на странице") + " · " + n));
+        bool awake = s.awake.Contains(u.Host);
+        SwitchRow(p, "Не усыплять этот сайт", awake, () => Act("awake", 0, u.AbsoluteUri));
         var web = Core;
         if (web == null)
             return;
@@ -1454,8 +1456,22 @@ partial class Shell
         Label(p, "Режим");
         Options(p, new[] { "Performance", "Balanced", "Ultra Lite" }, s.mode, i => Act("mode", i));
         Label(p, "Память");
-        Choice(p, "Усыплять фоновые вкладки через, мин", new[] { 2, 5, 10, 30, 60, 120 }, s.timers[s.mode],
-               n => n.ToString(), n => Act("timer", n));
+        Choice(p, "Усыплять фоновые вкладки через", new[] { 1, 5, 10, 15, 30, 60, 0 }, s.timers[s.mode],
+               n => n == 0 ? L("Никогда") : n < 60 ? n + " " + L("мин") : n / 60 + " " + L("ч"), n => Act("timer", n));
+        p.Children.Add(Note("Вкладки со звуком, загрузками, формами, чатами и другими живыми соединениями не " +
+                            "усыпляются никогда."));
+        if (s.awake.Length > 0)
+        {
+            Label(p, "Сайты, которые не усыпляются");
+            foreach (var site in s.awake)
+            {
+                var host = site;
+                var row = new DockPanel { Margin = new Thickness(11, 3, 5, 3) };
+                Put(row, Small("Убрать", () => Act("awake", 0, "https://" + host + "/")), Dock.Right);
+                row.Children.Add(T(host, 13));
+                p.Children.Add(row);
+            }
+        }
         Choice(p, "Предел памяти", new[] { 0, 1024, 2048, 4096, 8192 }, s.budget,
                n => n == 0           ? L("Авто")
                     : n % 1024 == 0 ? n / 1024 + " GB"

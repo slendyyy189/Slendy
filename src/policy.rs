@@ -20,7 +20,7 @@ pub fn action(s: &State, id: u32, flags: u32, age: u32, manual: bool) -> &'stati
     if id == s.current || flags & VISIBLE != 0 {
         return "visible";
     }
-    if tab.keep || tab.pin {
+    if tab.keep || tab.pin || s.awake.contains(&crate::navigation::host(&tab.url)) {
         return "pinned";
     }
     if (tab.discard || s.preferences.unload)
@@ -127,4 +127,23 @@ fn pressure_unloads_oldest_first() {
     assert_eq!(sweep(&s, list, true), "3:discard;4:discard;1:discard;");
     assert_eq!(sweep(&s, list, false), "");
     assert_eq!(sweep(&s, "1:0:700;junk;3:x:1", false), "1:sleep;");
+}
+
+#[test]
+fn awake_sites_and_never() {
+    let mut s = State::default();
+    s.apply("new", 0, "https://www.faceit.com/ru", "", "")
+        .unwrap();
+    s.apply("new", 0, "", "", "").unwrap();
+    let id = s.tabs.iter().find(|t| t.url.contains("faceit")).unwrap().id;
+    assert_eq!(action(&s, id, SUSPENDED, 99999, false), "discard");
+    s.apply("awake", 0, "https://www.faceit.com/ru/home", "", "")
+        .unwrap();
+    assert_eq!(action(&s, id, SUSPENDED, 99999, false), "pinned");
+    s.apply("awake", 0, "https://www.faceit.com/", "", "")
+        .unwrap();
+    assert!(s.awake.is_empty());
+    s.apply("timer", 0, "", "", "").unwrap();
+    assert_eq!(action(&s, id, 0, 86400, false), "wait");
+    assert!(s.valid());
 }

@@ -92,6 +92,7 @@ pub struct View<'a> {
     rules: Option<&'a [String]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exceptions: Option<&'a [String]>,
+    awake: Option<&'a [String]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<&'a str>,
     next: u32,
@@ -196,6 +197,9 @@ pub struct State {
     /// Older profiles read 0.
     #[serde(default)]
     pub upgraded: u32,
+    /// Sites whose tabs never sleep and are never unloaded, by host.
+    #[serde(default)]
+    pub awake: Vec<String>,
     pub games: String,
     pub lang: String,
     pub notes: String,
@@ -267,6 +271,7 @@ impl Default for State {
             exceptions: vec![],
             timers: [30, 10, 2],
             upgraded: 2,
+            awake: vec![],
             games: String::new(),
             lang: String::new(),
             notes: String::new(),
@@ -301,7 +306,7 @@ impl State {
     pub fn valid(&self) -> bool {
         self.version == 1
             && crate::shortcuts::validate(&self.keys)
-            && self.timers.iter().all(|n| (1..=1440).contains(n))
+            && self.timers.iter().all(|n| *n <= 1440)
             && self
                 .tiles
                 .iter()
@@ -349,6 +354,7 @@ impl State {
         self.lang = from.lang.clone();
         self.notes = from.notes.clone();
         self.timers = from.timers;
+        self.awake = from.awake.clone();
         self.mode = from.mode;
         self.gaming = from.gaming;
         self.theme = from.theme;
@@ -430,6 +436,7 @@ impl State {
             tiles: full.then_some(&self.tiles),
             rules: full.then_some(&self.rules),
             exceptions: full.then_some(&self.exceptions),
+            awake: full.then_some(&self.awake),
             notes: full.then_some(&self.notes),
             next: self.next,
             current: self.current,
@@ -563,6 +570,9 @@ impl State {
     pub fn delay(&self, auto: bool) -> u32 {
         if auto || self.gaming {
             10
+        } else if self.timers[self.mode] == 0 {
+            // "Never": only the memory budget may still unload a tab.
+            u32::MAX
         } else {
             self.timers[self.mode] * 60
         }
@@ -1041,7 +1051,19 @@ impl State {
             "side" => self.side = (self.side + 1) % 4,
             "sidemode" if n < 4 => self.side = n,
             "mode" if n < 3 => self.mode = n,
-            "timer" if (1..=1440).contains(&id) => self.timers[self.mode] = id,
+            "timer" if id <= 1440 => self.timers[self.mode] = id,
+            "awake" => {
+                let site = host(a);
+                if site.is_empty() {
+                    return Err(bad);
+                }
+                if let Some(i) = self.awake.iter().position(|h| *h == site) {
+                    self.awake.remove(i);
+                } else {
+                    self.awake.push(site);
+                    self.awake.sort();
+                }
+            }
             "theme" if n < 3 => self.theme = n,
             "density" if n < 3 => self.density = n,
             "accent" if color(a) => self.accent = a.into(),
