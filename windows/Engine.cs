@@ -790,6 +790,8 @@ partial class Shell : BrowserEngine
     {
         var d = e.DownloadOperation;
         var previousUrl = core.Source;
+        if (TakeStoreDownload(previousUrl, e))
+            return;
         var previousTitle = core.DocumentTitle;
         bool ended = false, counted = false;
         Action finish = () =>

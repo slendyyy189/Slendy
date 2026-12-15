@@ -60,6 +60,7 @@ partial class Shell
         keyButton = TopIcon("\uE8D7", "Подставить логин и пароль", () => Flyout("logins"));
         keyButton.Visibility = Visibility.Collapsed;
         Put(bar, keyButton, Dock.Right);
+        Put(bar, StoreButton(), Dock.Right);
         zoomBadge = Btn("", () => Zoom("zoomReset"), "Сбросить масштаб", double.NaN, 26);
         zoomBadge.Visibility = Visibility.Collapsed;
         zoomBadge.Padding = new Thickness(8, 0, 8, 0);
@@ -390,6 +391,7 @@ partial class Shell
             }
         }
         UpdateKey();
+        UpdateStore();
         bool plain = page == "" && u.StartsWith("http:");
         Glyph(connection, plain ? "\uE7BA" : "\uEA18", plain ? B("#F4A461") : muted);
         Glyph(star, u != "" && s.favorites.Any(l => l.url == u) ? "\uE735" : "\uE734");
@@ -717,13 +719,14 @@ partial class Shell
         }
     }
     GifPlayer gif;
-    /// The animation runs only while the home page itself is on screen. Ultra Lite and games keep
-    /// the first frame.
+    /// The animation runs only while the home page itself is on screen. Ultra Lite keeps the first
+    /// frame. In Gaming Mode it stops only while another window, the game, has the focus: a switch
+    /// left on must not freeze the picture the owner is looking at.
     bool HomeShows
     {
         get {
             return IsVisible && WindowState != WindowState.Minimized && home.IsVisible && page == "" &&
-                   s.mode != 2 && !Gaming;
+                   s.mode != 2 && (!Gaming || IsActive);
         }
     }
     void StopGif()

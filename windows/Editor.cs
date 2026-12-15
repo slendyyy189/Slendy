@@ -38,11 +38,13 @@ partial class Shell
             return Shape.scale / 100.0;
         }
     }
-    /// Motion is off in Ultra Lite, in games and when Windows asks for less animation.
+    /// Motion is off in Ultra Lite and when the owner turns it off in Slendy. Animations run only while
+    /// the owner uses the browser, so Gaming Mode does not need to stop them. The Windows setting
+    /// "Animation effects" is shown on the Interface page, the switch in Slendy decides.
     bool Motion
     {
         get {
-            return Shape.motion && s.mode != 2 && !Gaming && SystemParameters.ClientAreaAnimation;
+            return Shape.motion && s.mode != 2;
         }
     }
     void Scaled(FrameworkElement e)
@@ -391,6 +393,8 @@ partial class Shell
             p.Children.Add(Note("Обои сейчас выключены переключателем «Отключить обои для экономии памяти». " +
                                 "Выбор картинки ниже включит их снова.", B("#F4A461")));
         }
+        if (s.mode == 2 && Path.GetExtension(s.wallpaper ?? "").Equals(".gif", StringComparison.OrdinalIgnoreCase))
+            p.Children.Add(Note("В режиме Ultra Lite GIF-обои стоят на первом кадре, чтобы не тратить процессор.", B("#F4A461")));
         Label(p, "Галерея");
         var wrap = new WrapPanel { Margin = new Thickness(6, 0, 6, 0) };
         int n = 0;
@@ -422,8 +426,8 @@ partial class Shell
             b.Padding = M(4);
             b.Margin = M(4);
             AutomationProperties.SetItemStatus(b, chosen ? "selected" : "");
-            Lively(b, 1.04);
             Rise(b, 10, 260, 25 * n++);
+            Lively(b, 1.04);
             wrap.Children.Add(b);
         }
         p.Children.Add(wrap);
@@ -495,7 +499,9 @@ partial class Shell
         SwitchRow(p, "Экспресс-панель", l.tiles, () => Act("layout", 0, "tiles"));
         Label(p, "Движение");
         SwitchRow(p, "Анимации интерфейса", l.motion, () => Act("layout", 0, "motion"));
-        p.Children.Add(Note("В Ultra Lite, во время игры и при выключенной анимации Windows анимации не работают."));
+        p.Children.Add(Note("В Ultra Lite анимации не работают."));
+        if (!SystemParameters.ClientAreaAnimation)
+            p.Children.Add(Note("В Windows выключены эффекты анимации. Slendy слушается своего переключателя выше."));
         var reset = Row();
         reset.Margin = new Thickness(8, 10, 8, 0);
         reset.Children.Add(Small("Вернуть расположение по умолчанию", () =>
@@ -818,7 +824,7 @@ partial class Shell
         if (Motion)
         {
             var tilt = new RotateTransform(-2.5);
-            shell.RenderTransform = tilt;
+            stack.RenderTransform = tilt;
             tilt.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, -2.5, TimeSpan.FromMilliseconds(160)));
             Pop(shell, 160);
         }

@@ -558,6 +558,12 @@ partial class Shell : Window
             CheckDefaults();
         };
         Deactivated += (o, e) => CloseHints();
+        // In Gaming Mode the wallpaper moves only while the owner looks at the browser.
+        Activated += (o, e) =>
+        {
+            if (gif != null)
+                gif.Play(true);
+        };
         LocationChanged += (o, e) => CloseHints();
         Closing += (o, e) => Leave(e);
     }

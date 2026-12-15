@@ -1131,9 +1131,10 @@ partial class Shell
 #pragma warning restore 0649
     void ExtensionsPage(StackPanel p)
     {
-        p.Children.Add(Note("Расширения Chromium, Manifest V2 и V3, из распакованной папки. Работают скрипты на страницах, " +
-                            "блокировка запросов и фоновая работа. Окно расширения и его настройки открываются во " +
-                            "вкладке. Магазин Chrome Web Store не подключён: WebView2 не устанавливает пакеты CRX."));
+        p.Children.Add(Note("Расширения Chromium, Manifest V2 и V3: из Chrome Web Store или из распакованной папки. " +
+                            "На странице расширения в магазине нажмите «Установить в Slendy» в адресной строке: " +
+                            "Slendy скачает пакет с сервера Google и проверит его подписи, как Chrome. Работают " +
+                            "расширения, которым хватает возможностей WebView2; платные и требующие входа в Chrome — нет."));
         if (incog)
             return;
         SwitchRow(p, "Разрешить расширения · после перезапуска", "extensions", s.preferences.extensions);
@@ -1145,6 +1146,7 @@ partial class Shell
             p.Children.Add(Note("Откройте любой сайт, чтобы управлять расширениями."));
             return;
         }
+        p.Children.Add(Item("\uE719", "Открыть Chrome Web Store", "", () => New("https://chromewebstore.google.com/category/extensions")));
         p.Children.Add(Item("\uE710", "Добавить папку расширения…", "", () => AddExtension(web)));
         var list = new StackPanel();
         p.Children.Add(list);
@@ -1261,6 +1263,9 @@ partial class Shell
                 buttons.Children.Add(Small("Открыть", () => OpenExtensionPage(extension.Id, info.popup)));
             if (info != null && info.options != "" && extension.IsEnabled)
                 buttons.Children.Add(Small("Настройки", () => OpenExtensionPage(extension.Id, info.options)));
+            var store = folder != null ? Call("storeOrigin", 0, folder) : "";
+            if (!compact && store != "")
+                buttons.Children.Add(Small("Обновить", () => InstallFromStore(store)));
             if (!compact)
             {
                 buttons.Children.Add(Small(extension.IsEnabled ? "Выключить" : "Включить", async () =>
@@ -1278,7 +1283,9 @@ partial class Shell
                     Render();
                 }));
             }
-            Put(row, buttons, Dock.Right);
+            // In the settings the buttons go under the text, so a long description keeps its width.
+            if (compact)
+                Put(row, buttons, Dock.Right);
             var text = new StackPanel();
             var title = T("", 13);
             title.Text = extension.Name + (info != null && info.version != "" ? "  " + info.version : "") +
@@ -1307,6 +1314,12 @@ partial class Shell
                 var more = T("", 12, muted);
                 more.Text = L("Установлено до 0.6.0: подробности недоступны.");
                 text.Children.Add(more);
+            }
+            if (!compact)
+            {
+                buttons.Margin = new Thickness(-6, 6, 0, 0);
+                buttons.HorizontalAlignment = HorizontalAlignment.Left;
+                text.Children.Add(buttons);
             }
             row.Children.Add(text);
             into.Children.Add(row);

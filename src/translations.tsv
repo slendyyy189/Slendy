@@ -464,6 +464,18 @@ WebView2 не даёт браузеру включить DNS по HTTPS толь
 перетащите влево или вправо|drag left or right|nach links oder rechts ziehen
 Возьмите подсвеченную часть окна мышью и отпустите там, где она должна стоять.|Grab a highlighted part of the window and drop it where it belongs.|Ziehen Sie einen hervorgehobenen Teil des Fensters dorthin, wo er stehen soll.
 В редакторе части окна перетаскиваются мышью: адресная строка — вверх или вниз, боковая панель — влево или вправо.|In the editor you drag parts of the window: the address bar up or down, the side panel left or right.|Im Editor ziehen Sie Teile des Fensters: die Adressleiste nach oben oder unten, die Seitenleiste nach links oder rechts.
-В Ultra Lite, во время игры и при выключенной анимации Windows анимации не работают.|Animations are off in Ultra Lite, during games and when Windows animations are off.|In Ultra Lite, beim Spielen und bei ausgeschalteten Windows-Animationen gibt es keine Animationen.
+В Ultra Lite анимации не работают.|Animations are off in Ultra Lite.|In Ultra Lite gibt es keine Animationen.
+В Windows выключены эффекты анимации. Slendy слушается своего переключателя выше.|Animation effects are off in Windows. Slendy follows its own switch above.|Animationseffekte sind in Windows aus. Slendy folgt dem eigenen Schalter oben.
 Обои сейчас выключены переключателем «Отключить обои для экономии памяти». Выбор картинки ниже включит их снова.|Wallpapers are off because of the “Turn off wallpapers to save memory” switch. Choosing a picture below turns them on again.|Hintergründe sind durch den Schalter „Hintergründe zum Speichersparen ausschalten“ deaktiviert. Ein Bild unten schaltet sie wieder ein.
 Обои выключены переключателем «Отключить обои для экономии памяти» в разделе «Производительность». Выбор обоев включит их снова.|Wallpapers are off because of the “Turn off wallpapers to save memory” switch in Performance. Choosing a wallpaper turns them on again.|Hintergründe sind durch den Schalter „Hintergründe zum Speichersparen ausschalten“ unter „Leistung“ deaktiviert. Die Wahl eines Hintergrunds schaltet sie wieder ein.
+В режиме Ultra Lite GIF-обои стоят на первом кадре, чтобы не тратить процессор.|In Ultra Lite, GIF wallpapers stay on the first frame to save CPU.|In Ultra Lite bleiben GIF-Hintergründe auf dem ersten Bild, um CPU zu sparen.
+Установить в Slendy|Install in Slendy|In Slendy installieren
+Скачиваю расширение из Chrome Web Store…|Downloading the extension from the Chrome Web Store…|Erweiterung wird aus dem Chrome Web Store geladen…
+Chrome Web Store, подпись проверена|Chrome Web Store, signature verified|Chrome Web Store, Signatur geprüft
+Обновить расширение?|Update the extension?|Erweiterung aktualisieren?
+Расширение установлено|Extension installed|Erweiterung installiert
+Расширение не установлено|Extension not installed|Erweiterung nicht installiert
+Расширение не установлено, пакет не прошёл проверку|Extension not installed, the package failed the check|Erweiterung nicht installiert, das Paket hat die Prüfung nicht bestanden
+уже последняя версия|already the latest version|bereits die neueste Version
+Открыть Chrome Web Store|Open the Chrome Web Store|Chrome Web Store öffnen
+В приватном окне расширения не устанавливаются.|Extensions are not installed in a private window.|In einem privaten Fenster werden keine Erweiterungen installiert.

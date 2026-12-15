@@ -1,4 +1,5 @@
 mod bookmarks;
+pub mod crx;
 mod downloads;
 pub mod extensions;
 pub mod filters;
@@ -68,6 +69,10 @@ fn call(args: Vec<String>) -> Result<String, String> {
         "extensionRemember" => return extensions::remember(a, b).map(|_| String::new()),
         "extensionForget" => return extensions::forget(a, b).map(|_| String::new()),
         "extensionFolders" => return json(&extensions::folders(a)),
+        "storeInstall" => return crx::install(a, b, c),
+        "storePage" => return Ok(crx::store_page(a)),
+        "storeAddress" => return crx::download_address(a, b),
+        "storeOrigin" => return Ok(crx::origin(a)),
         "chord" => {
             let chord = shortcuts::chord(a, b.contains('c'), b.contains('s'), b.contains('a'));
             return Ok(shortcuts::normalize(&chord).unwrap_or_default());

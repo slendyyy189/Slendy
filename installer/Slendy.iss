@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId=SlendyDesktopPreview
 AppName=Slendy
-AppVersion=0.6.1
-VersionInfoVersion=0.6.1.0
+AppVersion=0.6.2
+VersionInfoVersion=0.6.2.0
 CloseApplications=yes
 RestartApplications=no
 ChangesAssociations=yes
