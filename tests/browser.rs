@@ -236,3 +236,40 @@ fn studio_paints_and_applies_themes() {
     );
     assert!(s.valid());
 }
+#[test]
+fn choosing_a_wallpaper_turns_the_saving_switch_off() {
+    let mut s = State::default();
+    s.apply("pref", 0, "minimal", "", "").unwrap();
+    assert!(s.preferences.minimal);
+    s.apply("wall", 0, "off", "", "").unwrap();
+    assert!(s.preferences.minimal);
+    s.apply("wall", 0, "night", "", "").unwrap();
+    assert!(!s.preferences.minimal);
+}
+
+#[test]
+fn the_window_layout_is_changed_through_the_model() {
+    let mut s = State::default();
+    s.apply("layout", 1, "toolbar", "", "").unwrap();
+    s.apply("layout", 1, "sidebar", "", "").unwrap();
+    s.apply("layout", 120, "scale", "", "").unwrap();
+    assert_eq!(
+        (s.layout.toolbar, s.layout.sidebar, s.layout.scale),
+        (1, 1, 120)
+    );
+    assert!(s.apply("layout", 400, "scale", "", "").is_err());
+    let tabs: Vec<u32> = s.tabs.iter().map(|t| t.id).collect();
+    s.apply(
+        "sections",
+        0,
+        "privacy,look,layout,browsing,speed,keys,extensions,logins,import",
+        "",
+        "",
+    )
+    .unwrap();
+    assert_eq!(s.layout.order[0], "privacy");
+    assert_eq!(s.tabs.iter().map(|t| t.id).collect::<Vec<_>>(), tabs);
+    assert!(s.apply("sections", 0, "privacy,privacy", "", "").is_err());
+    s.apply("layout", 0, "reset", "", "").unwrap();
+    assert_eq!(s.layout.toolbar, 0);
+}

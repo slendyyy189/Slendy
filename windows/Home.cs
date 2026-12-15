@@ -431,8 +431,10 @@ partial class Shell
                     var wide = Sidebar(false);
                     wide.Width = Math.Max(216, Math.Min(252, ActualWidth * .17));
                     wide.Height = sideHost.ActualHeight;
+                    Scaled(wide);
                     peek = new Popup { AllowsTransparency = true, StaysOpen = true, Placement = PlacementMode.Relative,
                                        PlacementTarget = sideHost, Child = wide,
+                                       HorizontalOffset = Shape.sidebar == 1 ? (sideHost.ActualWidth - wide.Width) * Ui : 0,
                                        PopupAnimation = s.mode == 2 ? PopupAnimation.None : PopupAnimation.Fade };
                     wide.MouseLeave += (a, b) => Peek(false);
                     peek.IsOpen = true;
@@ -635,13 +637,19 @@ partial class Shell
     void Home()
     {
         Wallpaper();
-        var key = String.Join("|", s.tiles.Select(t => t.title + "\n" + t.url)) + s.opacity + locale;
+        HomeMenuReady();
+        var l = Shape;
+        var key = String.Join("|", s.tiles.Select(t => t.title + "\n" + t.url)) + s.opacity + locale +
+                  String.Join(",", l.clock, l.logo, l.search, l.tiles, l.tile, l.scale, l.icons, l.radius);
         if (welcome == null || key != homeKey)
         {
+            bool first = welcome == null;
             homeKey = key;
             homeBase.Children.Remove(welcome);
             welcome = Welcome();
             homeBase.Children.Add(welcome);
+            if (first)
+                Rise(welcome, 18, 380);
         }
         welcome.Margin = new Thickness(18, 16, 18, 16);
         welcome.Visibility = page == "" ? Visibility.Visible : Visibility.Collapsed;
@@ -649,8 +657,11 @@ partial class Shell
     async void Wallpaper()
     {
         bool gradient = !s.preferences.minimal && s.wallpaper == "gradient";
-        home.Background = gradient ? new LinearGradientBrush(((SolidColorBrush)accent).Color, Colors.Black, 60) : panel;
-        if (gradient || s.preferences.minimal || s.wallpaper == "off")
+        bool drawn = !s.preferences.minimal && (s.wallpaper ?? "").StartsWith("gallery:");
+        home.Background = gradient ? new LinearGradientBrush(((SolidColorBrush)accent).Color, Colors.Black, 60)
+                          : drawn  ? GalleryBrush(s.wallpaper)
+                                   : panel;
+        if (gradient || drawn || s.preferences.minimal || s.wallpaper == "off")
         {
             StopGif();
             homeBase.Children.Remove(wallpaper);
@@ -764,10 +775,46 @@ partial class Shell
         result.Freeze();
         return result;
     }
+    System.Windows.Threading.DispatcherTimer clockTimer;
+    /// Time and date above the logo. The timer runs only while the home page is on screen.
+    FrameworkElement Clock()
+    {
+        var box = new StackPanel { HorizontalAlignment = H.Center, Margin = new Thickness(0, 0, 0, 18) };
+        var time = T("", 64);
+        time.FontFamily = new FontFamily("Segoe UI Light");
+        time.HorizontalAlignment = H.Center;
+        var date = T("", 16, muted);
+        date.HorizontalAlignment = H.Center;
+        box.Children.Add(time);
+        box.Children.Add(date);
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(locale == "en" ? "en-US" : locale == "de" ? "de-DE" : "ru-RU");
+        Action draw = () =>
+        {
+            var now = DateTime.Now;
+            time.Text = now.ToString("HH:mm");
+            var day = now.ToString("dddd, d MMMM", culture);
+            date.Text = char.ToUpper(day[0]) + day.Substring(1);
+        };
+        draw();
+        if (clockTimer != null)
+            clockTimer.Stop();
+        clockTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
+            { Interval = TimeSpan.FromSeconds(10) };
+        clockTimer.Tick += (o, e) =>
+        {
+            if (HomeShows || IsVisible && home.IsVisible)
+                draw();
+        };
+        clockTimer.Start();
+        return box;
+    }
     Viewbox Welcome()
     {
         var content = new StackPanel { Width = 785, VerticalAlignment = V.Center, HorizontalAlignment = H.Center,
                                        Margin = new Thickness(0, 0, 0, 70) };
+        var lay = Shape;
+        if (lay.clock)
+            content.Children.Add(Clock());
         var logo = Row();
         logo.HorizontalAlignment = H.Center;
         logo.Children.Add(Pic("logo.png", 128));
@@ -775,11 +822,15 @@ partial class Shell
         word.FontFamily = new FontFamily("Segoe UI Light");
         word.Margin = new Thickness(10, 0, 0, 7);
         logo.Children.Add(word);
-        content.Children.Add(logo);
+        if (lay.logo)
+            content.Children.Add(logo);
         var slogan = T(incog ? "Приватное окно" : "Быстрый. Лёгкий. Твой.", 20, muted);
         slogan.HorizontalAlignment = H.Center;
         slogan.Margin = new Thickness(0, 1, 0, 49);
-        content.Children.Add(slogan);
+        if (lay.logo)
+            content.Children.Add(slogan);
+        else
+            content.Children.Add(new Border { Height = 30 });
         var p = new DockPanel { Margin = new Thickness(16, 3, 6, 3) };
         Put(p, I("\uE721", 20));
         var f = Field();
@@ -798,18 +849,20 @@ partial class Shell
         search.Height = 56;
         search.Width = 674;
         search.BorderBrush = B("#997D759D");
-        content.Children.Add(search);
+        if (lay.search)
+            content.Children.Add(search);
         var row = new WrapPanel { HorizontalAlignment = H.Center, Margin = new Thickness(0, 32, 0, 0),
-                                  Width = Math.Min(784, 98 * (s.tiles.Length + 1)) };
+                                  Width = Math.Min(784, (lay.tile + 12) * (s.tiles.Length + 1)) };
+        double k = lay.tile / 86.0;
         for (int i = 0; i <= s.tiles.Length; i++)
         {
             int j = i;
             var l = i == s.tiles.Length ? null : s.tiles[i];
-            var stack = new StackPanel { Width = 80 };
+            var stack = new StackPanel { Width = 80 * k };
             var icon = l == null ? I("\uE710", 24) : Brand(l);
             icon.HorizontalAlignment = H.Center;
-            icon.Height = 34;
-            icon.Margin = new Thickness(0, 4, 0, 11);
+            icon.Height = 34 * k;
+            icon.Margin = new Thickness(0, 4 * k, 0, 11 * k);
             stack.Children.Add(icon);
             var txt = T(l == null ? "Добавить" : l.title, 13);
             txt.TextAlignment = TextAlignment.Center;
@@ -822,10 +875,11 @@ partial class Shell
                             else
                                 Go(l.url);
                         },
-                        l == null ? "Добавить" : l.url, 86, 94);
+                        l == null ? "Добавить" : l.url, lay.tile, lay.tile + 8);
             if (l != null)
                 LinkMouse(b, l);
             b.Margin = M(6);
+            Lively(b);
             AutomationProperties.SetName(b, l == null ? L("Добавить") : l.title);
             b.Background = light ? glass
                                  : new LinearGradientBrush(Color.FromArgb((byte)(s.opacity * 2.5), 46, 46, 63),
@@ -847,7 +901,8 @@ partial class Shell
                               }));
             row.Children.Add(b);
         }
-        content.Children.Add(row);
+        if (Shape.tiles)
+            content.Children.Add(row);
         return new Viewbox { Child = content, StretchDirection = StretchDirection.DownOnly };
     }
 }

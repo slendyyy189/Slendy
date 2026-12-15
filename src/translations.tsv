@@ -404,3 +404,66 @@ HTTPS-First · после перезапуска|HTTPS-First · after a restart|
 Ссылки http:// сначала открываются по HTTPS. Если сайт его не поддерживает, движок возвращается к http.|http:// links open over HTTPS first. If the site does not support it, the engine falls back to http.|http://-Links werden zuerst über HTTPS geöffnet. Unterstützt die Seite das nicht, kehrt die Engine zu http zurück.
 Зашифрованный DNS Windows|Encrypted DNS of Windows|Verschlüsseltes DNS von Windows
 WebView2 не даёт браузеру включить DNS по HTTPS только для себя. Windows 11 шифрует DNS для всех программ: Параметры → Сеть → свойства подключения → Шифрование DNS.|WebView2 does not let a browser turn on DNS over HTTPS for itself only. Windows 11 encrypts DNS for all programs: Settings → Network → connection properties → DNS encryption.|WebView2 lässt einen Browser DNS über HTTPS nicht nur für sich einschalten. Windows 11 verschlüsselt DNS für alle Programme: Einstellungen → Netzwerk → Verbindungseigenschaften → DNS-Verschlüsselung.
+Адресная строка сверху|Address bar at the top|Adressleiste oben
+Адресная строка снизу|Address bar at the bottom|Adressleiste unten
+Анимации|Animations|Animationen
+Анимации интерфейса|Interface animations|Animationen der Oberfläche
+Вернуть расположение по умолчанию|Restore the default layout|Standardanordnung wiederherstellen
+Вернуть расположение, размеры и порядок разделов по умолчанию?|Restore the default layout, sizes and order of sections?|Standardanordnung, Größen und Reihenfolge der Bereiche wiederherstellen?
+Вид|Look|Ansicht
+Выбрать своё изображение…|Choose your own image…|Eigenes Bild wählen…
+Галерея|Gallery|Galerie
+Галерея обоев|Wallpaper gallery|Hintergrundgalerie
+Главная страница|Home page|Startseite
+Графит|Graphite|Graphit
+Движение|Motion|Bewegung
+Добавить на экспресс-панель|Add to Speed Dial|Zur Schnellwahl hinzufügen
+Закат|Sunset|Sonnenuntergang
+Закрыть редактор|Close the editor|Editor schließen
+Значки · %|Icons · %|Symbole · %
+Изменить обои…|Change wallpaper…|Hintergrund ändern…
+Интерфейс|Interface|Oberfläche
+Как в теме|As in the theme|Wie im Design
+Лес|Forest|Wald
+Логотип|Logo|Logo
+Логотип и девиз|Logo and slogan|Logo und Slogan
+Масштаб · %|Scale · %|Skalierung · %
+Масштаб интерфейса · %|Interface scale · %|Skalierung der Oberfläche · %
+Мята|Mint|Minze
+Нажмите на кружок и выберите цвет. Серая точка — цвет темы.|Click a circle and pick a color. A grey dot means the theme color.|Klicken Sie auf einen Kreis und wählen Sie eine Farbe. Ein grauer Punkt bedeutet die Designfarbe.
+Неон|Neon|Neon
+Океан|Ocean|Ozean
+Открыть редактор интерфейса|Open the interface editor|Oberflächen-Editor öffnen
+Отпустите — откроется в отдельном окне|Release to open in a new window|Loslassen, um in einem neuen Fenster zu öffnen
+Отпустите, чтобы поставить здесь|Release to place it here|Loslassen, um hier abzulegen
+Оформление · Slendy Studio|Appearance · Slendy Studio|Darstellung · Slendy Studio
+Панель слева|Panel on the left|Leiste links
+Панель справа|Panel on the right|Leiste rechts
+Плитки|Tiles|Kacheln
+По умолчанию|Default|Standard
+Прозрачность панелей · %|Panel opacity · %|Deckkraft der Leisten · %
+Размер значков · %|Icon size · %|Symbolgröße · %
+Размер плиток|Tile size|Kachelgröße
+Размеры|Sizes|Größen
+Размытие|Blur|Unschärfe
+Расположение|Placement|Anordnung
+Редактор интерфейса|Interface editor|Oberflächen-Editor
+Свой цвет|Custom color|Eigene Farbe
+Своё изображение или GIF…|Your own image or GIF…|Eigenes Bild oder GIF…
+Северное сияние|Aurora|Polarlicht
+Сейчас: своё изображение|Now: your own image|Aktuell: eigenes Bild
+Скругление|Rounding|Rundung
+Скругление углов|Corner rounding|Eckenrundung
+Следующие обои|Next wallpaper|Nächster Hintergrund
+Строка поиска|Search box|Suchfeld
+Угли|Embers|Glut
+Цвет акцента|Accent color|Akzentfarbe
+Часы|Clock|Uhr
+Часы и дата|Clock and date|Uhr und Datum
+перетащите вверх или вниз|drag up or down|nach oben oder unten ziehen
+перетащите влево или вправо|drag left or right|nach links oder rechts ziehen
+Возьмите подсвеченную часть окна мышью и отпустите там, где она должна стоять.|Grab a highlighted part of the window and drop it where it belongs.|Ziehen Sie einen hervorgehobenen Teil des Fensters dorthin, wo er stehen soll.
+В редакторе части окна перетаскиваются мышью: адресная строка — вверх или вниз, боковая панель — влево или вправо.|In the editor you drag parts of the window: the address bar up or down, the side panel left or right.|Im Editor ziehen Sie Teile des Fensters: die Adressleiste nach oben oder unten, die Seitenleiste nach links oder rechts.
+В Ultra Lite, во время игры и при выключенной анимации Windows анимации не работают.|Animations are off in Ultra Lite, during games and when Windows animations are off.|In Ultra Lite, beim Spielen und bei ausgeschalteten Windows-Animationen gibt es keine Animationen.
+Обои сейчас выключены переключателем «Отключить обои для экономии памяти». Выбор картинки ниже включит их снова.|Wallpapers are off because of the “Turn off wallpapers to save memory” switch. Choosing a picture below turns them on again.|Hintergründe sind durch den Schalter „Hintergründe zum Speichersparen ausschalten“ deaktiviert. Ein Bild unten schaltet sie wieder ein.
+Обои выключены переключателем «Отключить обои для экономии памяти» в разделе «Производительность». Выбор обоев включит их снова.|Wallpapers are off because of the “Turn off wallpapers to save memory” switch in Performance. Choosing a wallpaper turns them on again.|Hintergründe sind durch den Schalter „Hintergründe zum Speichersparen ausschalten“ unter „Leistung“ deaktiviert. Die Wahl eines Hintergrunds schaltet sie wieder ein.

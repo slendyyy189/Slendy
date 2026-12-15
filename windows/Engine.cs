@@ -114,7 +114,7 @@ partial class Shell : BrowserEngine
     }
     static readonly string[] Pages = { "settings", "downloads", "history",  "favorites",  "resources", "tabs",
                                        "profiles", "menu",      "keys",     "browsing",   "site",      "extensions",
-                                       "import",   "logins" };
+                                       "import",   "logins",    "layout",   "wallpapers" };
     public void Go(string input)
     {
         if (input.StartsWith("slendy://"))
@@ -1126,6 +1126,12 @@ partial class Shell : BrowserEngine
     {
         var mods = Keyboard.Modifiers;
         var k = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (editing && k == Key.Escape)
+        {
+            e.Handled = true;
+            StopEditor();
+            return;
+        }
         bool function = k >= Key.F1 && k <= Key.F12 || k == Key.Escape;
         if (mods.HasFlag(ModifierKeys.Windows) ||
             (mods & (ModifierKeys.Control | ModifierKeys.Alt)) == 0 && !function || k == Key.LeftCtrl ||

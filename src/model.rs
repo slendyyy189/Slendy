@@ -94,6 +94,7 @@ pub struct View<'a> {
     exceptions: Option<&'a [String]>,
     awake: Option<&'a [String]>,
     palette: &'a crate::studio::Palette,
+    layout: &'a crate::layout::Layout,
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<&'a str>,
     next: u32,
@@ -204,6 +205,9 @@ pub struct State {
     /// Slendy Studio: colors of single interface elements over the light or dark look.
     #[serde(default)]
     pub palette: crate::studio::Palette,
+    /// Places and sizes of the parts of the window.
+    #[serde(default)]
+    pub layout: crate::layout::Layout,
     pub games: String,
     pub lang: String,
     pub notes: String,
@@ -277,6 +281,7 @@ impl Default for State {
             upgraded: 2,
             awake: vec![],
             palette: Default::default(),
+            layout: Default::default(),
             games: String::new(),
             lang: String::new(),
             notes: String::new(),
@@ -307,6 +312,14 @@ impl State {
             self.side = 3;
         }
         self.upgraded = self.upgraded.max(2);
+        // A layout from another version keeps its sizes, a list of pages it does not know is renewed.
+        if !self.layout.valid() {
+            let order = crate::layout::Layout::default().order;
+            self.layout.order = order;
+            if !self.layout.valid() {
+                self.layout = Default::default();
+            }
+        }
     }
     pub fn valid(&self) -> bool {
         self.version == 1
@@ -343,6 +356,7 @@ impl State {
             && self.blur <= 60
             && self.groups.values().all(|g| color(&g.color))
             && crate::studio::valid(&self.palette)
+            && self.layout.valid()
     }
     /// Windows of one profile own their tabs, everything else is common.
     pub fn adopt(&mut self, from: &State) {
@@ -362,6 +376,7 @@ impl State {
         self.timers = from.timers;
         self.awake = from.awake.clone();
         self.palette = from.palette.clone();
+        self.layout = from.layout.clone();
         self.mode = from.mode;
         self.gaming = from.gaming;
         self.theme = from.theme;
@@ -445,6 +460,7 @@ impl State {
             exceptions: full.then_some(&self.exceptions),
             awake: full.then_some(&self.awake),
             palette: &self.palette,
+            layout: &self.layout,
             notes: full.then_some(&self.notes),
             next: self.next,
             current: self.current,
@@ -1069,6 +1085,8 @@ impl State {
                     return Err(bad);
                 }
             }
+            "layout" => self.layout.set(a, id).map_err(|_| bad)?,
+            "sections" => self.layout.arrange(a).map_err(|_| bad)?,
             "studio" => {
                 let t = if a.trim_start().starts_with('{') {
                     crate::studio::read(a).map_err(|_| bad)?
@@ -1097,7 +1115,13 @@ impl State {
             "theme" if n < 3 => self.theme = n,
             "density" if n < 3 => self.density = n,
             "accent" if color(a) => self.accent = a.into(),
-            "wall" => self.wallpaper = a.into(),
+            "wall" => {
+                // Choosing a picture means the owner wants to see it: the saving switch gives way.
+                self.wallpaper = a.into();
+                if a != "off" {
+                    self.preferences.minimal = false;
+                }
+            }
             "lang" => self.lang = a.into(),
             "opacity" if id <= 100 => self.opacity = id,
             "brightness" if id <= 100 => self.brightness = id,

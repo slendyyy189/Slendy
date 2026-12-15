@@ -78,6 +78,7 @@ class State
     public Preferences preferences;
     public string[] rules, exceptions, awake;
     public Dictionary<string, string> palette;
+    public Layout layout;
     public Link[] tiles, favorites;
     public string notes;
 

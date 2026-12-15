@@ -197,7 +197,27 @@ partial class Shell
             if (b.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(b) - start).Length > 9)
             {
                 // No target took the tab: it was dropped outside the strip, as in Chrome.
-                if (DragDrop.DoDragDrop(b, id, DragDropEffects.Move) == DragDropEffects.None)
+                // A copy of the tab follows the mouse, so the owner sees what is carried.
+                var ghost = Carry(b, id);
+                GiveFeedbackEventHandler follow = (sender, y) =>
+                {
+                    y.UseDefaultCursors = false;
+                    Mouse.SetCursor(Cursors.Arrow);
+                    MoveGhost(ghost);
+                    y.Handled = true;
+                };
+                b.GiveFeedback += follow;
+                DragDropEffects result;
+                try
+                {
+                    result = DragDrop.DoDragDrop(b, id, DragDropEffects.Move);
+                }
+                finally
+                {
+                    b.GiveFeedback -= follow;
+                    ghost.Close();
+                }
+                if (result == DragDropEffects.None)
                     Detach(id);
             }
         };
@@ -394,7 +414,7 @@ partial class Shell
         }
         var here = PointFromScreen(screen);
         bool inside = here.X >= 0 && here.Y >= 0 && here.X <= ActualWidth && here.Y <= ActualHeight;
-        if (inside && (here.Y < HeaderHeight + 30 ||
+        if (inside && (here.Y < (HeaderHeight + 30) * Ui ||
                        sideHost.IsVisible && sideHost.InputHitTest(sideHost.PointFromScreen(screen)) != null))
             return;
         if (s.tabs.Count(x => x.space == s.space) < 2)

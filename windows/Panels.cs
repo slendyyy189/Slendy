@@ -28,6 +28,8 @@ partial class Shell
                                          { "tabs", "Вкладки" },
                                          { "profiles", "Профили" },
                                          { "browsing", "Вкладки и управление" },
+                                         { "layout", "Интерфейс" },
+                                         { "wallpapers", "Обои" },
                                          { "keys", "Горячие клавиши" },
                                          { "extensions", "Расширения" },
                                          { "import", "Перенос данных" },
@@ -35,14 +37,26 @@ partial class Shell
                                          { "site", "О сайте" },
                                          { "menu", "Меню" } };
     /// Sections of the settings window: page, number of the group, sign, name.
-    static readonly string[][] Sections = { new[] { "settings", "0", "\uE771", "Внешний вид" },
-                                            new[] { "browsing", "", "\uE7C4", "Вкладки и управление" },
-                                            new[] { "settings", "1", "\uEC4A", "Производительность" },
-                                            new[] { "settings", "2", "\uEA18", "Приватность" },
-                                            new[] { "keys", "", "\uE765", "Горячие клавиши" },
-                                            new[] { "extensions", "", "\uEA86", "Расширения" },
-                                            new[] { "logins", "", "\uE8D7", "Пароли" },
-                                            new[] { "import", "", "\uE8B5", "Перенос данных" } };
+    static readonly string[][] Sections = { new[] { "settings", "0", "\uE771", "Внешний вид", "look" },
+                                            new[] { "layout", "", "\uE8A1", "Интерфейс", "layout" },
+                                            new[] { "browsing", "", "\uE7C4", "Вкладки и управление", "browsing" },
+                                            new[] { "settings", "1", "\uEC4A", "Производительность", "speed" },
+                                            new[] { "settings", "2", "\uEA18", "Приватность", "privacy" },
+                                            new[] { "keys", "", "\uE765", "Горячие клавиши", "keys" },
+                                            new[] { "extensions", "", "\uEA86", "Расширения", "extensions" },
+                                            new[] { "logins", "", "\uE8D7", "Пароли", "logins" },
+                                            new[] { "import", "", "\uE8B5", "Перенос данных", "import" },
+                                            new[] { "wallpapers", "", "\uEB9F", "Обои", "" } };
+    /// The pages in the order the owner arranged them. The gallery of wallpapers is reached from the menu.
+    IEnumerable<string[]> OrderedSections()
+    {
+        var order = Shape.order ?? new string[0];
+        return Sections.Where(x => x[4] != "").OrderBy(x =>
+                                                       {
+                                                           int i = Array.IndexOf(order, x[4]);
+                                                           return i < 0 ? 99 : i;
+                                                       });
+    }
     static bool InSettings(string name)
     {
         return Sections.Any(x => x[0] == name);
@@ -141,6 +155,12 @@ partial class Shell
         case "keys":
             KeysPage(p);
             break;
+        case "layout":
+            LayoutPage(p);
+            break;
+        case "wallpapers":
+            WallpapersPage(p);
+            break;
         case "downloads":
             DownloadsPage(p);
             break;
@@ -170,6 +190,9 @@ partial class Shell
         home.Children.Add(border);
         if (offset > 0)
             view.ScrollToVerticalOffset(offset);
+        if (!again)
+            Rise(view, 16, 260);
+        Scaled(border);
         if (writing != null && editors.ContainsKey(writing))
         {
             var field = editors[writing];
@@ -205,7 +228,8 @@ partial class Shell
             title.Margin = new Thickness(12, 4, 0, 16);
             list.Children.Add(title);
         }
-        foreach (var item in Sections)
+        var ordered = OrderedSections().ToList();
+        foreach (var item in ordered)
         {
             var part = item;
             bool here = page == part[0] && (part[1] == "" || part[1] == category.ToString());
@@ -223,6 +247,7 @@ partial class Shell
             if (here)
                 Highlight(b, true);
             AutomationProperties.SetItemStatus(b, here ? "selected" : "");
+            Reorderable(list, b, part[4], ordered);
             list.Children.Add(b);
         }
         return new Border { Child = list, Width = narrow ? 62 : 238, BorderBrush = line,
@@ -1325,13 +1350,27 @@ partial class Shell
         }
         Act("wall", 0, dest);
     }
+    /// A heading with a bar of the accent color, in the settings window and in menus.
     void Label(StackPanel p, string name)
     {
-        var t = T(name, 14);
+        var t = T(name, flyout == "" ? 15 : 14);
         t.FontWeight = FontWeights.SemiBold;
-        t.Tag = "label";
-        t.Margin = new Thickness(10, flyout == "" ? 16 : 6, 0, 7);
-        p.Children.Add(t);
+        if (flyout != "")
+        {
+            t.Tag = "label";
+            t.Margin = new Thickness(10, 6, 0, 7);
+            p.Children.Add(t);
+            return;
+        }
+        var row = new DockPanel { Tag = "label", Margin = new Thickness(6, 20, 0, 9) };
+        var bar = new Border { Width = 4, Height = 18, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 10, 0),
+                               Background = new LinearGradientBrush(((SolidColorBrush)accent).Color,
+                                                                    Color.FromArgb(90, ((SolidColorBrush)accent).Color.R,
+                                                                                   ((SolidColorBrush)accent).Color.G,
+                                                                                   ((SolidColorBrush)accent).Color.B), 90) };
+        Put(row, bar);
+        row.Children.Add(t);
+        p.Children.Add(row);
     }
     void Options(StackPanel p, string[] names, int selected, Action<int> click)
     {
@@ -1469,51 +1508,36 @@ partial class Shell
         }
         p.Children.Add(wrap);
         Label(p, "Slendy Studio · цвета элементов");
-        p.Children.Add(Note("Цвет в формате #RRGGBB. Пустое поле возвращает цвет темы."));
-        var back = Own("background", light ? "#F4F4FA" : "#15161F");
+        p.Children.Add(Note("Нажмите на кружок и выберите цвет. Серая точка — цвет темы."));
+        var defaults = new Dictionary<string, string> {
+            { "background", light ? "#F4F4FA" : "#15161F" }, { "header", light ? "#EBEAF5" : "#101017" },
+            { "sidebar", light ? "#F3F4FC" : "#1A1A26" }, { "surface", light ? "#FCFCFF" : "#1C1D28" },
+            { "address", light ? "#F3F4FC" : "#212130" }, { "tab", light ? "#E4E3F0" : "#1E1E2C" },
+            { "text", light ? "#202136" : "#F4F4F8" }, { "muted", light ? "#454261" : "#C6C5D8" },
+            { "border", light ? "#847BB0" : "#ACA7D3" }, { "selection", s.accent } };
+        var grid = new WrapPanel { Margin = new Thickness(4, 0, 4, 0) };
+        var back = Own("background", defaults["background"]);
         for (int i = 0; i < StudioElements.Length; i++)
         {
             var element = StudioElements[i];
             var mine = Own(element, "");
-            var line2 = Row();
-            line2.Margin = new Thickness(12, 2, 8, 2);
-            line2.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 10, 0),
-                                            BorderBrush = line, BorderThickness = M(1),
-                                            Background = mine == "" ? Brushes.Transparent : B(mine) });
-            var title = T(StudioNames[i], 13, fg);
-            title.Width = 190;
-            title.VerticalAlignment = V.Center;
-            line2.Children.Add(title);
-            var box = Field(mine);
-            box.Width = 110;
-            box.FontSize = 13;
-            AutomationProperties.SetName(box, StudioNames[i]);
-            line2.Children.Add(Box(box, 10));
-            line2.Children.Add(Btn("Применить", () =>
-                                                  {
-                                                      failure = "";
-                                                      Change("paint", 0, element, box.Text.Trim());
-                                                      var problem = failure;
-                                                      failure = null;
-                                                      if (problem != "")
-                                                          Notify(L("Недопустимый цвет"), box, 3);
-                                                      Render();
-                                                  }, "Применить · " + StudioNames[i], double.NaN, 32));
+            var cell = new DockPanel { Width = 250, Margin = new Thickness(4, 2, 4, 2) };
+            Put(cell, ColorButton(StudioNames[i], mine, defaults[element],
+                                  hex => Act("paint", 0, element, hex), () => Act("paint", 0, element, "")));
+            var title = T(StudioNames[i], 13);
+            title.Margin = new Thickness(8, 0, 0, 0);
+            cell.Children.Add(title);
             if (element == "text" && mine != "")
             {
                 var ratio = Call("contrast", 0, mine, back);
                 double r;
                 if (double.TryParse(ratio, System.Globalization.NumberStyles.Float,
                                     System.Globalization.CultureInfo.InvariantCulture, out r) && r < 4.5)
-                    {
-                    var warn = T(L("Плохо читается") + " · " + ratio, 12, B("#F4A461"));
-                    warn.Margin = new Thickness(8, 0, 0, 0);
-                    warn.VerticalAlignment = V.Center;
-                    line2.Children.Add(warn);
-                }
+                    title.Text = L(StudioNames[i]) + " · " + L("Плохо читается");
             }
-            p.Children.Add(line2);
+            grid.Children.Add(cell);
         }
+        p.Children.Add(grid);
         var files = Row();
         files.Margin = new Thickness(8, 4, 8, 0);
         files.Children.Add(Btn("Экспорт темы…", ExportTheme, "Экспорт темы", double.NaN, 34));
@@ -1560,6 +1584,11 @@ partial class Shell
             b.Padding = M(0);
             row.Children.Add(b);
         }
+        bool own = !Accents.Contains(s.accent);
+        var custom = ColorButton("Свой цвет", own ? s.accent : "", s.accent, hex => Act("accent", 0, hex), null);
+        if (own)
+            Highlight(custom, true);
+        row.Children.Add(custom);
         p.Children.Add(row);
         Studio(p);
         Label(p, "Язык");
@@ -1572,6 +1601,10 @@ partial class Shell
         Options(p, new[] { "Полная", "Значки", "Скрыта", "Авто" }, s.side, i => Act("sidemode", i));
         SwitchRow(p, "Вертикальные вкладки", s.vertical, () => Act("vertical"));
         Label(p, "Обои");
+        p.Children.Add(Way("\uEB9F", "Галерея обоев", "", () => Show("wallpapers")));
+        if (s.preferences.minimal)
+            p.Children.Add(Note("Обои выключены переключателем «Отключить обои для экономии памяти» в разделе «Производительность». " +
+                                "Выбор обоев включит их снова.", B("#F4A461")));
         string[] files = { "mountain", "night", "gradient", "off" };
         Options(p, new[] { "Горы", "Сумерки", "Градиент", "Без фона" }, Array.IndexOf(files, s.wallpaper),
                 i => Act("wall", 0, files[i]));

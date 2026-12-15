@@ -40,6 +40,7 @@ partial class Shell : Window
     Grid rootGrid = new Grid(), stage = new Grid(), webs = new Grid(), home = new Grid(), homeBase = new Grid();
     DockPanel frame = new DockPanel();
     Border sideHost = new Border();
+    FrameworkElement toolbarHost;
     TextBox address;
     TextBlock metric;
     Button menuButton, profileButton, star, reload, connection, zoomBadge, arrow, maximize, extensionButton;
@@ -171,7 +172,7 @@ partial class Shell : Window
     static readonly FontFamily Symbols = new FontFamily("Segoe MDL2 Assets");
     TextBlock I(string glyph, double size = 18, Brush color = null)
     {
-        return new TextBlock { Text = glyph, FontSize = size, Foreground = color ?? fg, FontFamily = Symbols,
+        return new TextBlock { Text = glyph, FontSize = size * Shape.icons / 100.0, Foreground = color ?? fg, FontFamily = Symbols,
                                VerticalAlignment = V.Center, HorizontalAlignment = H.Center };
     }
     void Highlight(Button x, bool selected)
@@ -228,7 +229,7 @@ partial class Shell : Window
     }
     Border Box(UIElement child, double radius = 14, Brush color = null)
     {
-        return new Border { Child = child, CornerRadius = new CornerRadius(radius), Background = color ?? glass,
+        return new Border { Child = child, CornerRadius = new CornerRadius(radius * Shape.radius / 14.0), Background = color ?? glass,
                             BorderBrush = line, BorderThickness = M(1) };
     }
     TextBox Field(string text = "")
@@ -289,6 +290,7 @@ partial class Shell : Window
             entry.Click += (x, y) => fn();
             m.Items.Add(entry);
         }
+        m.Opened += (o, e) => Pop(m, 150);
         m.IsOpen = m.Items.Count > 0;
     }
     void Menu(FrameworkElement el, params object[] items)
@@ -646,7 +648,7 @@ partial class Shell : Window
                 s.theme == 2 && Convert.ToInt32(Microsoft.Win32.Registry.GetValue(
                                     @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                                     "AppsUseLightTheme", 1)) != 0;
-        var key = String.Join("|", light, s.accent, s.opacity, s.density, locale,
+        var key = String.Join("|", light, s.accent, s.opacity, s.density, locale, Shape.radius,
                               s.palette == null ? "" : String.Join(",", s.palette.Select(x => x.Key + x.Value)));
         if (key == lookKey)
             return;
@@ -669,6 +671,9 @@ partial class Shell : Window
         shared["Edge"] = line;
         shared["Accent"] = accent;
         shared["Thumb"] = B(light ? "#669B96B8" : "#66807BA6");
+        shared["Round"] = new CornerRadius(11 * Shape.radius / 14.0);
+        shared["Hover"] = new SolidColorBrush(Color.FromArgb(46, ((SolidColorBrush)accent).Color.R,
+                                                             ((SolidColorBrush)accent).Color.G, ((SolidColorBrush)accent).Color.B));
     }
     /// Slendy Studio: a color the owner chose for one element, or the color of the look.
     string Own(string element, string fallback)
@@ -687,8 +692,9 @@ partial class Shell : Window
             return;
         LoadTranslations();
         Look();
-        border.CaptionHeight = HeaderHeight - 4;
-        var chrome = String.Join("|", full, VerticalTabs, s.side == 2, s.preferences.home_button, s.preferences.extensions, s.keys["new"],
+        border.CaptionHeight = (HeaderHeight - 4) * Ui;
+        var shape = Shape;
+        var chrome = String.Join("|", full, VerticalTabs, shape.toolbar, shape.sidebar, shape.scale, shape.icons, shape.radius, s.side == 2, s.preferences.home_button, s.preferences.extensions, s.keys["new"],
                                  s.keys["bookmark"],
                                  s.preferences.bar ? String.Join("\n", s.favorites.Select(l => l.url + l.title + l.stamp))
                                                    : "-");
@@ -699,7 +705,7 @@ partial class Shell : Window
         }
         if (!full && s.side != 2)
         {
-            var key = String.Join("|", s.side, Compact, s.space, page, s.Active.url == "", VerticalTabs,
+            var key = String.Join("|", s.side, Compact, s.space, page, s.Active.url == "", VerticalTabs, shape.icons, shape.radius,
                                   String.Join("\n", s.spaces));
             if (key != sideKey)
             {
@@ -733,12 +739,23 @@ partial class Shell : Window
         else
         {
             barHost = null;
-            Put(frame, Header(), Dock.Top);
-            Put(frame, Toolbar(), Dock.Top);
+            var header = Header();
+            Scaled(header);
+            Put(frame, header, Dock.Top);
+            // The address bar can stand above or below the page, the side panel left or right.
+            var below = Shape.toolbar == 1 ? Dock.Bottom : Dock.Top;
+            toolbarHost = Toolbar();
+            Scaled(toolbarHost);
+            Put(frame, toolbarHost, below);
             if (s.preferences.bar)
-                Put(frame, FavoritesBar(), Dock.Top);
+            {
+                var bar = FavoritesBar();
+                Scaled(bar);
+                Put(frame, bar, below);
+            }
+            Scaled(sideHost);
             if (s.side != 2)
-                Put(frame, sideHost, Dock.Left);
+                Put(frame, sideHost, Shape.sidebar == 1 ? Dock.Right : Dock.Left);
         }
         if (findBar != null)
             Put(frame, findBar, Dock.Top);
@@ -755,7 +772,7 @@ partial class Shell : Window
     void Stage()
     {
         var active = s.Active;
-        bool site = page == "" && Shows(active);
+        bool site = page == "" && Shows(active) && !editing;
         var visible = new List<int>();
         if (site)
             visible.AddRange(pair.Contains(active.id) ? pair : new List<int> { active.id });

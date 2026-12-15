@@ -2,6 +2,7 @@ mod bookmarks;
 mod downloads;
 pub mod extensions;
 pub mod filters;
+pub mod layout;
 mod locale;
 mod migrate;
 pub mod model;
