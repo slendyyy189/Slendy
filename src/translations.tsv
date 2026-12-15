@@ -379,3 +379,23 @@ Gaming Mode включается сам, пока запущена одна из
 Усыплять фоновые вкладки через|Put background tabs to sleep after|Hintergrund-Tabs schlafen legen nach
 Вкладки со звуком, загрузками, формами, чатами и другими живыми соединениями не усыпляются никогда.|Tabs with sound, downloads, forms, chats and other live connections never sleep.|Tabs mit Ton, Downloads, Formularen, Chats und anderen aktiven Verbindungen schlafen nie.
 Файл слишком большой, предел 60 МБ|The file is too large, the limit is 60 MB|Die Datei ist zu groß, die Grenze liegt bei 60 MB
+Slendy Studio · темы|Slendy Studio · themes|Slendy Studio · Designs
+Slendy Studio · цвета элементов|Slendy Studio · element colors|Slendy Studio · Elementfarben
+Цвет в формате #RRGGBB. Пустое поле возвращает цвет темы.|A color as #RRGGBB. An empty field brings back the theme color.|Farbe als #RRGGBB. Ein leeres Feld stellt die Designfarbe wieder her.
+Фон окна|Window background|Fensterhintergrund
+Верхняя панель|Top bar|Obere Leiste
+Меню и карточки|Menus and cards|Menüs und Karten
+Текст|Text|Text
+Второстепенный текст|Secondary text|Nebentext
+Рамки|Borders|Rahmen
+Выделение|Selection|Auswahl
+Применить|Apply|Anwenden
+Недопустимый цвет|Invalid color|Ungültige Farbe
+Плохо читается|Hard to read|Schwer lesbar
+Экспорт темы…|Export theme…|Design exportieren…
+Импорт темы…|Import theme…|Design importieren…
+Экспорт темы|Export theme|Design exportieren
+Импорт темы|Import theme|Design importieren
+Сбросить цвета|Reset colors|Farben zurücksetzen
+Файл темы слишком большой|The theme file is too large|Die Designdatei ist zu groß
+Это не файл темы Slendy|This is not a Slendy theme file|Das ist keine Slendy-Designdatei

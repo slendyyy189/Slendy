@@ -210,3 +210,29 @@ fn sidebar_becomes_adaptive_once() {
     let _ = s.apply("sidemode", 4, "", "", "");
     assert_eq!(s.side, 1);
 }
+#[test]
+fn studio_paints_and_applies_themes() {
+    let mut s = State::default();
+    s.apply("paint", 0, "header", "#112233", "").unwrap();
+    assert_eq!(s.palette["header"], "#112233");
+    assert!(s.apply("paint", 0, "header", "url(x)", "").is_err());
+    assert!(s.apply("paint", 0, "script", "#112233", "").is_err());
+    s.apply("paint", 0, "header", "", "").unwrap();
+    assert!(s.palette.is_empty());
+    s.apply("studio", 0, "Arctic", "", "").unwrap();
+    assert_eq!(s.theme, 1);
+    assert!(s.palette.contains_key("background"));
+    s.apply(
+        "studio",
+        0,
+        r##"{"theme":0,"accent":"#ABCDEF","palette":{"text":"#FFFFFF"}}"##,
+        "",
+        "",
+    )
+    .unwrap();
+    assert_eq!(
+        (s.theme, s.accent.as_str(), s.palette.len()),
+        (0, "#ABCDEF", 1)
+    );
+    assert!(s.valid());
+}

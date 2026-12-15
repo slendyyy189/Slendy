@@ -116,7 +116,7 @@ partial class Shell
         var view = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                       Focusable = false };
         var inside = new DockPanel();
-        var border = Box(inside, 18, B(light ? "#FAF9F9FF" : "#F81B1C27"));
+        var border = Box(inside, 18, Paint("surface", light ? "#FAF9F9FF" : "#F81B1C27"));
         border.Margin = M(15);
         border.Width = PanelWidth(page);
         border.MaxHeight = 760;
@@ -1434,6 +1434,117 @@ partial class Shell
         if (found == 0)
             Empty(body, "\uE721", "Нет совпадений");
     }
+    static readonly string[] StudioElements = { "background", "header", "sidebar", "surface", "address",
+                                                "tab", "text", "muted", "border", "selection" };
+    static readonly string[] StudioNames = { "Фон окна", "Верхняя панель", "Боковая панель", "Меню и карточки",
+                                             "Адресная строка", "Вкладки", "Текст", "Второстепенный текст",
+                                             "Рамки", "Выделение" };
+    /// Slendy Studio: ready themes, a color for each element, a theme file to share.
+    void Studio(StackPanel p)
+    {
+        Label(p, "Slendy Studio · темы");
+        var themes = Read<List<Dictionary<string, object>>>("themes") ?? new List<Dictionary<string, object>>();
+        var wrap = new WrapPanel { Margin = new Thickness(8, 0, 8, 0) };
+        foreach (var t in themes)
+        {
+            var name = (string)t["name"];
+            var colors = (Dictionary<string, object>)t["palette"];
+            object bg;
+            var swatch = new Grid { Width = 26, Height = 18 };
+            swatch.Children.Add(new Border { CornerRadius = new CornerRadius(5),
+                                             Background = B(colors.TryGetValue("background", out bg) ? (string)bg
+                                                            : Convert.ToInt32(t["theme"]) == 1 ? "#F4F4FA" : "#15161F"),
+                                             BorderBrush = line, BorderThickness = M(1) });
+            swatch.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4),
+                                             Background = B((string)t["accent"]) });
+            var content = Row();
+            content.Children.Add(swatch);
+            var label = T(name, 12.5, fg);
+            label.Margin = new Thickness(8, 0, 0, 0);
+            label.VerticalAlignment = V.Center;
+            content.Children.Add(label);
+            var b = Btn(content, () => Act("studio", 0, name), "Тема · " + name, double.NaN, 36);
+            b.Padding = new Thickness(10, 0, 12, 0);
+            wrap.Children.Add(b);
+        }
+        p.Children.Add(wrap);
+        Label(p, "Slendy Studio · цвета элементов");
+        p.Children.Add(Note("Цвет в формате #RRGGBB. Пустое поле возвращает цвет темы."));
+        var back = Own("background", light ? "#F4F4FA" : "#15161F");
+        for (int i = 0; i < StudioElements.Length; i++)
+        {
+            var element = StudioElements[i];
+            var mine = Own(element, "");
+            var line2 = Row();
+            line2.Margin = new Thickness(12, 2, 8, 2);
+            line2.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 10, 0),
+                                            BorderBrush = line, BorderThickness = M(1),
+                                            Background = mine == "" ? Brushes.Transparent : B(mine) });
+            var title = T(StudioNames[i], 13, fg);
+            title.Width = 190;
+            title.VerticalAlignment = V.Center;
+            line2.Children.Add(title);
+            var box = Field(mine);
+            box.Width = 110;
+            box.FontSize = 13;
+            AutomationProperties.SetName(box, StudioNames[i]);
+            line2.Children.Add(Box(box, 10));
+            line2.Children.Add(Btn("Применить", () =>
+                                                  {
+                                                      failure = "";
+                                                      Change("paint", 0, element, box.Text.Trim());
+                                                      var problem = failure;
+                                                      failure = null;
+                                                      if (problem != "")
+                                                          Notify(L("Недопустимый цвет"), box, 3);
+                                                      Render();
+                                                  }, "Применить · " + StudioNames[i], double.NaN, 32));
+            if (element == "text" && mine != "")
+            {
+                var ratio = Call("contrast", 0, mine, back);
+                double r;
+                if (double.TryParse(ratio, System.Globalization.NumberStyles.Float,
+                                    System.Globalization.CultureInfo.InvariantCulture, out r) && r < 4.5)
+                    {
+                    var warn = T(L("Плохо читается") + " · " + ratio, 12, B("#F4A461"));
+                    warn.Margin = new Thickness(8, 0, 0, 0);
+                    warn.VerticalAlignment = V.Center;
+                    line2.Children.Add(warn);
+                }
+            }
+            p.Children.Add(line2);
+        }
+        var files = Row();
+        files.Margin = new Thickness(8, 4, 8, 0);
+        files.Children.Add(Btn("Экспорт темы…", ExportTheme, "Экспорт темы", double.NaN, 34));
+        files.Children.Add(Btn("Импорт темы…", ImportTheme, "Импорт темы", double.NaN, 34));
+        files.Children.Add(Btn("Сбросить цвета", () => Act("studio", 0, "Slendy Original"), "Сбросить цвета", double.NaN, 34));
+        p.Children.Add(files);
+    }
+    void ExportTheme()
+    {
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = "Slendy theme|*.json", FileName = "slendy-theme.json" };
+        if (d.ShowDialog(this) != true)
+            return;
+        var theme = new Dictionary<string, object> { { "name", "Моя тема" }, { "theme", s.theme }, { "accent", s.accent },
+                                                     { "palette", s.palette ?? new Dictionary<string, string>() } };
+        File.WriteAllText(d.FileName, json.Serialize(theme), new System.Text.UTF8Encoding(false));
+    }
+    void ImportTheme()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = "Slendy theme|*.json" };
+        if (d.ShowDialog(this) != true || d.FileName.StartsWith(@"\\"))
+            return;
+        if (new FileInfo(d.FileName).Length > 65536)
+        {
+            Tell(L("Файл темы слишком большой"));
+            return;
+        }
+        var problem = Try("studio", File.ReadAllText(d.FileName));
+        if (problem != "")
+            Tell(L("Это не файл темы Slendy"));
+        Render();
+    }
     void Appearance(StackPanel p)
     {
         Label(p, "Тема");
@@ -1450,6 +1561,7 @@ partial class Shell
             row.Children.Add(b);
         }
         p.Children.Add(row);
+        Studio(p);
         Label(p, "Язык");
         var languages = new[] { "ru", "en", "de" };
         Options(p, new[] { "Русский", "English", "Deutsch" }, Array.IndexOf(languages, locale),

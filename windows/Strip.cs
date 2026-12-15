@@ -272,6 +272,8 @@ partial class Shell
         {
             view.selected = selected;
             Highlight(view.button, selected);
+            if (!selected && Own("tab", "") != "")
+                view.button.Background = Paint("tab", "");
             AutomationProperties.SetItemStatus(view.button, selected ? "selected" : "");
         }
         bool faded = t.url != "" && v == null;

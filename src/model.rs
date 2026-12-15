@@ -93,6 +93,7 @@ pub struct View<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     exceptions: Option<&'a [String]>,
     awake: Option<&'a [String]>,
+    palette: &'a crate::studio::Palette,
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<&'a str>,
     next: u32,
@@ -200,6 +201,9 @@ pub struct State {
     /// Sites whose tabs never sleep and are never unloaded, by host.
     #[serde(default)]
     pub awake: Vec<String>,
+    /// Slendy Studio: colors of single interface elements over the light or dark look.
+    #[serde(default)]
+    pub palette: crate::studio::Palette,
     pub games: String,
     pub lang: String,
     pub notes: String,
@@ -272,6 +276,7 @@ impl Default for State {
             timers: [30, 10, 2],
             upgraded: 2,
             awake: vec![],
+            palette: Default::default(),
             games: String::new(),
             lang: String::new(),
             notes: String::new(),
@@ -337,6 +342,7 @@ impl State {
             && self.brightness <= 100
             && self.blur <= 60
             && self.groups.values().all(|g| color(&g.color))
+            && crate::studio::valid(&self.palette)
     }
     /// Windows of one profile own their tabs, everything else is common.
     pub fn adopt(&mut self, from: &State) {
@@ -355,6 +361,7 @@ impl State {
         self.notes = from.notes.clone();
         self.timers = from.timers;
         self.awake = from.awake.clone();
+        self.palette = from.palette.clone();
         self.mode = from.mode;
         self.gaming = from.gaming;
         self.theme = from.theme;
@@ -437,6 +444,7 @@ impl State {
             rules: full.then_some(&self.rules),
             exceptions: full.then_some(&self.exceptions),
             awake: full.then_some(&self.awake),
+            palette: &self.palette,
             notes: full.then_some(&self.notes),
             next: self.next,
             current: self.current,
@@ -1052,6 +1060,28 @@ impl State {
             "sidemode" if n < 4 => self.side = n,
             "mode" if n < 3 => self.mode = n,
             "timer" if id <= 1440 => self.timers[self.mode] = id,
+            "paint" if crate::studio::ELEMENTS.contains(&a) => {
+                if b.is_empty() {
+                    self.palette.remove(a);
+                } else if crate::studio::hex(b) {
+                    self.palette.insert(a.into(), b.to_uppercase());
+                } else {
+                    return Err(bad);
+                }
+            }
+            "studio" => {
+                let t = if a.trim_start().starts_with('{') {
+                    crate::studio::read(a).map_err(|_| bad)?
+                } else {
+                    crate::studio::builtin()
+                        .into_iter()
+                        .find(|t| t.name == a)
+                        .ok_or(bad)?
+                };
+                self.theme = t.theme;
+                self.accent = t.accent;
+                self.palette = t.palette;
+            }
             "awake" => {
                 let site = host(a);
                 if site.is_empty() {

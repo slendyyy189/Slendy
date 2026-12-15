@@ -1,4 +1,4 @@
-// The window: life cycle, themes, retained layout.
+﻿// The window: life cycle, themes, retained layout.
 using System;
 using System.IO;
 using System.Linq;
@@ -174,7 +174,7 @@ partial class Shell : Window
     }
     void Highlight(Button x, bool selected)
     {
-        x.Background = selected ? new LinearGradientBrush(((SolidColorBrush)accent).Color,
+        x.Background = selected ? new LinearGradientBrush(((SolidColorBrush)Paint("selection", s.accent)).Color,
                                                           light ? Colors.White : Color.FromRgb(50, 48, 76), 70) {
             Opacity = .71
         }
@@ -644,27 +644,39 @@ partial class Shell : Window
                 s.theme == 2 && Convert.ToInt32(Microsoft.Win32.Registry.GetValue(
                                     @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                                     "AppsUseLightTheme", 1)) != 0;
-        var key = String.Join("|", light, s.accent, s.opacity, s.density, locale);
+        var key = String.Join("|", light, s.accent, s.opacity, s.density, locale,
+                              s.palette == null ? "" : String.Join(",", s.palette.Select(x => x.Key + x.Value)));
         if (key == lookKey)
             return;
         lookKey = key;
         chromeKey = sideKey = homeKey = null;
-        fg = B(light ? "#202136" : "#F4F4F8");
-        muted = B(light ? "#454261" : "#C6C5D8");
+        fg = Paint("text", light ? "#202136" : "#F4F4F8");
+        muted = Paint("muted", light ? "#454261" : "#C6C5D8");
         accent = B(s.accent);
-        panel = B(light ? "#F4F4FA" : "#15161F");
-        line = B(light ? "#44847BB0" : "#4DACA7D3");
-        glass = B("#" + ((int)(s.opacity * 2.55)).ToString("X2") + (light ? "F3F4FC" : "212130"));
+        panel = Paint("background", light ? "#F4F4FA" : "#15161F");
+        line = Paint("border", light ? "#44847BB0" : "#4DACA7D3");
+        glass = B("#" + ((int)(s.opacity * 2.55)).ToString("X2") +
+                  Own("surface", light ? "#F3F4FC" : "#212130").Substring(1));
         Background = panel;
         Foreground = fg;
         frame.Background = panel;
         home.Background = panel;
         var shared = Application.Current.Resources;
         shared["Ink"] = fg;
-        shared["Surface"] = B(light ? "#FFFCFCFF" : "#FF1C1D28");
+        shared["Surface"] = Paint("surface", light ? "#FFFCFCFF" : "#FF1C1D28");
         shared["Edge"] = line;
         shared["Accent"] = accent;
         shared["Thumb"] = B(light ? "#669B96B8" : "#66807BA6");
+    }
+    /// Slendy Studio: a color the owner chose for one element, or the color of the look.
+    string Own(string element, string fallback)
+    {
+        string v;
+        return s.palette != null && s.palette.TryGetValue(element, out v) ? v : fallback;
+    }
+    Brush Paint(string element, string fallback)
+    {
+        return B(Own(element, fallback));
     }
     /// Cheap when nothing visible changed: every part compares its own inputs first.
     void Render()
@@ -796,7 +808,7 @@ partial class Shell : Window
     }
     DockPanel Header()
     {
-        var p = new DockPanel { Height = HeaderHeight, Background = B(light ? "#EBEAF5" : "#101017"),
+        var p = new DockPanel { Height = HeaderHeight, Background = Paint("header", light ? "#EBEAF5" : "#101017"),
                                 Margin = new Thickness(5, 2, 5, 0) };
         p.PreviewMouseWheel += (o, e) =>
         {

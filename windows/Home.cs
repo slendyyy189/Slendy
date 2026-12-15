@@ -1,4 +1,4 @@
-// Toolbar, address field with local suggestions, sidebar and the home page.
+﻿// Toolbar, address field with local suggestions, sidebar and the home page.
 using System;
 using System.IO;
 using System.Linq;
@@ -86,7 +86,7 @@ partial class Shell
         field.TextChanged += (o, e) => placeholder.Visibility =
             field.Text == "" ? Visibility.Visible : Visibility.Hidden;
         bar.Children.Add(ah);
-        var box = Box(bar, 22);
+        var box = Box(bar, 22, Own("address", "") != "" ? Paint("address", "") : null);
         box.Margin = new Thickness(9, 3, 8, 3);
         box.BorderBrush = B("#897E70A9");
         p.Children.Add(box);
@@ -573,7 +573,8 @@ partial class Shell
         Put(p, settings, Dock.Bottom);
         p.Children.Add(new ScrollViewer { Content = a, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         return Box(
-            p, 16, light ? glass : new LinearGradientBrush(Color.FromRgb(26, 26, 38), Color.FromRgb(40, 39, 56), 70));
+            p, 16, Own("sidebar", "") != "" ? Paint("sidebar", "")
+                   : light ? glass : new LinearGradientBrush(Color.FromRgb(26, 26, 38), Color.FromRgb(40, 39, 56), 70));
     }
     FrameworkElement Brand(Link tile)
     {

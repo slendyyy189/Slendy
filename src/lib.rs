@@ -12,6 +12,7 @@ pub mod resources;
 mod shortcuts;
 mod sqlite;
 mod storage;
+pub mod studio;
 mod suggest;
 mod vault;
 use model::State;
@@ -59,6 +60,8 @@ fn call(args: Vec<String>) -> Result<String, String> {
         "cosmetic" if b.is_empty() && c.is_empty() => return Ok(filters::cosmetic(a)),
         "cosmetic" => return Ok(filters::generic(a, b, c)),
         "catalog" => return Ok(locale::catalog(a)),
+        "themes" => return json(&studio::builtin()),
+        "contrast" => return Ok(format!("{:.2}", studio::contrast(a, b))),
         "extension" => return json(&extensions::read(a, b)?),
         "extensionImport" => return extensions::import(a, b),
         "extensionRemember" => return extensions::remember(a, b).map(|_| String::new()),

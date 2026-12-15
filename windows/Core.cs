@@ -77,6 +77,7 @@ class State
     public Completed[] completed;
     public Preferences preferences;
     public string[] rules, exceptions, awake;
+    public Dictionary<string, string> palette;
     public Link[] tiles, favorites;
     public string notes;
 
@@ -112,6 +113,7 @@ class State
         rules = old.rules;
         exceptions = old.exceptions;
         awake = old.awake;
+        palette = old.palette;
         tiles = old.tiles;
         favorites = old.favorites;
         notes = old.notes;
