@@ -1,0 +1,6 @@
+using System.Reflection;
+[assembly:AssemblyTitle("Slendy")]
+[assembly:AssemblyProduct("Slendy")]
+[assembly:AssemblyVersion("0.5.0.0")]
+[assembly:AssemblyFileVersion("0.5.0.0")]
+[assembly:AssemblyInformationalVersion("0.5.0")]
