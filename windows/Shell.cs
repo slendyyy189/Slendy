@@ -1,4 +1,4 @@
-﻿// The window: life cycle, themes, retained layout.
+// The window: life cycle, themes, retained layout.
 using System;
 using System.IO;
 using System.Linq;
@@ -169,7 +169,7 @@ partial class Shell : Window
         return new TextBlock { Text = L(str), FontSize = size, Foreground = color ?? fg,
                                TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = V.Center };
     }
-    static readonly FontFamily Symbols = new FontFamily("Segoe MDL2 Assets");
+    static readonly FontFamily Symbols = new FontFamily(new Uri(assets + Path.DirectorySeparatorChar), "./#Slendy Icons");
     TextBlock I(string glyph, double size = 18, Brush color = null)
     {
         return new TextBlock { Text = glyph, FontSize = size * Shape.icons / 100.0, Foreground = color ?? fg, FontFamily = Symbols,
@@ -177,12 +177,8 @@ partial class Shell : Window
     }
     void Highlight(Button x, bool selected)
     {
-        x.Background = selected ? new LinearGradientBrush(((SolidColorBrush)Paint("selection", s.accent)).Color,
-                                                          light ? Colors.White : Color.FromRgb(50, 48, 76), 70) {
-            Opacity = .71
-        }
-                                : (Brush)Brushes.Transparent;
-        x.BorderBrush = selected ? accent : Brushes.Transparent;
+        x.Background = selected ? B(light ? "#DFDDD9" : "#363638") : Brushes.Transparent;
+        x.BorderBrush = Brushes.Transparent;
     }
     Button Btn(object obj, Action click, string tip = "", double w = double.NaN, double h = 36, bool selected = false)
     {
@@ -661,24 +657,24 @@ partial class Shell : Window
             return;
         lookKey = key;
         chromeKey = sideKey = homeKey = null;
-        fg = Paint("text", light ? "#202136" : "#F4F4F8");
-        muted = Paint("muted", light ? "#454261" : "#C6C5D8");
+        fg = Paint("text", light ? "#202136" : "#EFECE7");
+        muted = Paint("muted", light ? "#454261" : "#C1BEB9");
         accent = B(s.accent);
-        panel = Paint("background", light ? "#F4F4FA" : "#15161F");
-        line = Paint("border", light ? "#44847BB0" : "#4DACA7D3");
+        panel = Paint("background", light ? "#F6F5F2" : "#1A1A1C");
+        line = Paint("border", light ? "#44847BB0" : "#52595857");
         glass = B("#" + ((int)(s.opacity * 2.55)).ToString("X2") +
-                  Own("surface", light ? "#F3F4FC" : "#212130").Substring(1));
+                  Own("surface", light ? "#F3F4FC" : "#303033").Substring(1));
         Background = panel;
         Foreground = fg;
         frame.Background = panel;
         home.Background = panel;
         var shared = Application.Current.Resources;
         shared["Ink"] = fg;
-        shared["Surface"] = Paint("surface", light ? "#FFFCFCFF" : "#FF1C1D28");
+        shared["Surface"] = Paint("surface", light ? "#FFFCFCFF" : "#FF242426");
         shared["Edge"] = line;
         shared["Accent"] = accent;
         shared["Thumb"] = B(light ? "#669B96B8" : "#66807BA6");
-        shared["Round"] = new CornerRadius(11 * Shape.radius / 14.0);
+        shared["Round"] = new CornerRadius(6 * Shape.radius / 14.0);
         shared["Hover"] = new SolidColorBrush(Color.FromArgb(46, ((SolidColorBrush)accent).Color.R,
                                                              ((SolidColorBrush)accent).Color.G, ((SolidColorBrush)accent).Color.B));
     }
@@ -701,7 +697,7 @@ partial class Shell : Window
         Look();
         border.CaptionHeight = (HeaderHeight - 4) * Ui;
         var shape = Shape;
-        var chrome = String.Join("|", full, VerticalTabs, shape.toolbar, shape.sidebar, shape.scale, shape.icons, shape.radius, s.side == 2, s.preferences.home_button, s.preferences.extensions, s.keys["new"],
+        var chrome = String.Join("|", String.Join(",", shape.address), String.Join(",", shape.header), String.Join(",", shape.commands), full, VerticalTabs, shape.toolbar, shape.sidebar, shape.scale, shape.icons, shape.radius, s.side == 2, s.preferences.home_button, s.preferences.extensions, s.keys["new"],
                                  s.keys["bookmark"],
                                  s.preferences.bar ? String.Join("\n", s.favorites.Select(l => l.url + l.title + l.stamp))
                                                    : "-");
@@ -794,7 +790,7 @@ partial class Shell : Window
         if (site)
         {
             ClosePanel();
-            if (s.mode == 2 || Gaming)
+            if (welcome != null || wallpaper != null || gif != null)
                 DropHome();
             webs.Background = panel;
             Arrange(visible);
@@ -805,11 +801,18 @@ partial class Shell : Window
         {
             // The layer of the sites lies above the home page.
             webs.Background = null;
-            Home();
-            if (page != "")
+            if (InSettings(page))
+            {
+                if (welcome != null || wallpaper != null) DropHome();
+                home.Background = panel;
                 Panel();
+            }
             else
-                ClosePanel();
+            {
+                Home();
+                if (page != "") Panel();
+                else ClosePanel();
+            }
         }
     }
     void DropHome()
@@ -829,12 +832,12 @@ partial class Shell : Window
             sideHost.Width = SideWidth;
         RefreshTabs();
         SizePanel();
-        if (home.IsVisible)
+        if (home.IsVisible && !InSettings(page))
             Home();
     }
     DockPanel Header()
     {
-        var p = new DockPanel { Height = HeaderHeight, Background = Paint("header", light ? "#EBEAF5" : "#101017"),
+        var p = new DockPanel { Height = HeaderHeight, Background = Paint("header", light ? "#E9E8E5" : "#202022"),
                                 Margin = new Thickness(5, 2, 5, 0) };
         p.PreviewMouseWheel += (o, e) =>
         {
@@ -845,18 +848,23 @@ partial class Shell : Window
                 Act("next", e.Delta > 0 ? 1 : 0);
             }
         };
-        Put(p, Pic("logo.png", 30));
+        var items = new Dictionary<string, UIElement>();
+        var title = Row();
+        title.Children.Add(Pic("logo.png", 30));
         var brand = T(incog ? "InPrivate" : "Slendy", 15);
         brand.FontWeight = FontWeights.SemiBold;
         brand.Margin = new Thickness(4, 0, 16, 0);
-        Put(p, brand);
-        Put(p, TopIcon("\uE700", "Боковая панель", () => Act("side")));
-        Put(p, TopIcon("\uE8BB", "Закрыть", Close), Dock.Right);
-        maximize = TopIcon("\uE922", "Развернуть", Maximize);
-        Put(p, maximize, Dock.Right);
-        Put(p, TopIcon("\uE921", "Свернуть", () => WindowState = WindowState.Minimized), Dock.Right);
-        Put(p, TopIcon("\uE721", "Найти вкладку", () => Open("tabs")), Dock.Right);
-        Put(p, new Border { Width = 60, Background = Brushes.Transparent }, Dock.Right);
+        title.Children.Add(brand);
+        items["brand"] = title;
+        items["sidebar"] = TopIcon("\uE700", "Боковая панель", () => Act("side"));
+        items["close"] = TopIcon("\uE8BB", "Закрыть", Close);
+        items["maximize"] = maximize = TopIcon("\uE922", "Развернуть", Maximize);
+        items["minimize"] = TopIcon("\uE921", "Свернуть", () => WindowState = WindowState.Minimized);
+        items["findtab"] = TopIcon("\uE721", "Найти вкладку", () => Open("tabs"));
+        var order = Shape.header;
+        int split = Array.IndexOf(order, "tabstrip");
+        foreach (var id in order.Take(split)) Put(p, items[id]);
+        foreach (var id in order.Skip(split + 1).Reverse()) Put(p, items[id], Dock.Right);
         var row = Row();
         if (VerticalTabs)
             row.Children.Add(TopIcon("\uE710", "Новая вкладка · Ctrl+T", () => New()));

@@ -93,8 +93,10 @@ pub struct View<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     exceptions: Option<&'a [String]>,
     awake: Option<&'a [String]>,
-    palette: &'a crate::studio::Palette,
-    layout: &'a crate::layout::Layout,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    palette: Option<&'a crate::studio::Palette>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    layout: Option<&'a crate::layout::Layout>,
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<&'a str>,
     next: u32,
@@ -266,11 +268,11 @@ impl Default for State {
             mode: 1,
             gaming: false,
             vertical: false,
-            side: 3,
+            side: 1,
             theme: 0,
             density: 1,
-            accent: "#9278E8".into(),
-            wallpaper: "mountain".into(),
+            accent: "#D69875".into(),
+            wallpaper: "basalt.jpg".into(),
             opacity: 80,
             blur: 0,
             brightness: 85,
@@ -459,8 +461,8 @@ impl State {
             rules: full.then_some(&self.rules),
             exceptions: full.then_some(&self.exceptions),
             awake: full.then_some(&self.awake),
-            palette: &self.palette,
-            layout: &self.layout,
+            palette: full.then_some(&self.palette),
+            layout: full.then_some(&self.layout),
             notes: full.then_some(&self.notes),
             next: self.next,
             current: self.current,
@@ -1055,6 +1057,14 @@ impl State {
                 self.tiles.remove(n);
             }
             "left" if n > 0 && n < self.tiles.len() => self.tiles.swap(n, n - 1),
+            "moveTile" if n < self.tiles.len() => {
+                let to: usize = a.parse().map_err(|_| bad)?;
+                if to >= self.tiles.len() {
+                    return Err(bad);
+                }
+                let tile = self.tiles.remove(n);
+                self.tiles.insert(to, tile);
+            }
             "engine" if resolve("test", a).is_some() => self.engine = a.into(),
             "gaming" => self.gaming = !self.gaming,
             "games"
@@ -1087,6 +1097,7 @@ impl State {
             }
             "layout" => self.layout.set(a, id).map_err(|_| bad)?,
             "sections" => self.layout.arrange(a).map_err(|_| bad)?,
+            "moveLayoutItem" => self.layout.move_item(a, b, id as usize).map_err(|_| bad)?,
             "studio" => {
                 let t = if a.trim_start().starts_with('{') {
                     crate::studio::read(a).map_err(|_| bad)?

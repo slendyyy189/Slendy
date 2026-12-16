@@ -78,7 +78,7 @@ partial class Shell
         row.Children.Add(ok);
         p.Children.Add(row);
         var card = new Border { Child = p, CornerRadius = new CornerRadius(18), BorderBrush = line,
-                                BorderThickness = M(1), Background = B(light ? "#FFFCFCFF" : "#FF1C1D28"),
+                                BorderThickness = M(1), Background = B(light ? "#FFFAF9F6" : "#FF242426"),
                                 Width = Math.Min(480, Math.Max(300, ActualWidth - 40)), VerticalAlignment = V.Center,
                                 HorizontalAlignment = H.Center };
         var cover = new Grid();

@@ -1,6 +1,67 @@
 //! Where the parts of the window stand and how large they are. The owner changes it in the
 //! interface editor; later a whole layout can travel as a file between people.
 use serde::{Deserialize, Serialize};
+const COMMANDS: &[&str] = &[
+    "back",
+    "forward",
+    "reload",
+    "home",
+    "address",
+    "bookmark",
+    "downloads",
+    "extensions",
+    "profile",
+    "menu",
+    "rail",
+    "start",
+    "favorites",
+    "history",
+    "files",
+    "settings",
+];
+const HOME: &[&str] = &["clock", "logo", "search", "tiles"];
+const ADDRESS: &[&str] = &[
+    "connection",
+    "field",
+    "zoomBadge",
+    "store",
+    "fillLogin",
+    "go",
+];
+const HEADER: &[&str] = &[
+    "brand", "sidebar", "tabstrip", "findtab", "minimize", "maximize", "close",
+];
+const MENU: &[&str] = &[
+    "new",
+    "window",
+    "private",
+    "open",
+    "zoom",
+    "history",
+    "downloads",
+    "favorites",
+    "tabs",
+    "extensions",
+    "logins",
+    "import",
+    "find",
+    "print",
+    "save",
+    "pip",
+    "split",
+    "devtools",
+    "resources",
+    "notes",
+    "settings",
+    "closeWindow",
+    "update",
+];
+fn names(ids: &[&str]) -> Vec<String> {
+    ids.iter().map(|s| s.to_string()).collect()
+}
+fn complete(order: &[String], ids: &[&str]) -> bool {
+    order.len() == ids.len() && ids.iter().all(|id| order.iter().any(|v| v == id))
+}
 /// Pages of the settings window, in the order the owner arranged them.
 pub const SECTIONS: [&str; 9] = [
     "look",
@@ -34,6 +95,12 @@ pub struct Layout {
     pub search: bool,
     pub tiles: bool,
     pub order: Vec<String>,
+    pub commands: Vec<String>,
+    pub widgets: Vec<String>,
+    pub alignments: [u8; 4],
+    pub header: Vec<String>,
+    pub address: Vec<String>,
+    pub menu: Vec<String>,
 }
 impl Default for Layout {
     fn default() -> Self {
@@ -50,6 +117,12 @@ impl Default for Layout {
             search: true,
             tiles: true,
             order: SECTIONS.iter().map(|s| s.to_string()).collect(),
+            commands: names(COMMANDS),
+            widgets: names(HOME),
+            alignments: [1; 4],
+            header: names(HEADER),
+            address: names(ADDRESS),
+            menu: names(MENU),
         }
     }
 }
@@ -62,7 +135,43 @@ impl Layout {
             && self.radius <= 24
             && (60..=140).contains(&self.tile)
             && self.order.len() == SECTIONS.len()
+            && complete(&self.commands, COMMANDS)
+            && self.commands.iter().position(|v| v == "address")
+                < self.commands.iter().position(|v| v == "rail")
+            && complete(&self.widgets, HOME)
+            && complete(&self.header, HEADER)
+            && complete(&self.address, ADDRESS)
+            && complete(&self.menu, MENU)
+            && self.alignments.iter().all(|v| *v <= 2)
             && SECTIONS.iter().all(|s| self.order.iter().any(|o| o == s))
+    }
+    pub fn move_item(
+        &mut self,
+        group: &str,
+        item: &str,
+        destination: usize,
+    ) -> Result<(), &'static str> {
+        let mut next = self.clone();
+        let order = match group {
+            "commands" => &mut next.commands,
+            "widgets" => &mut next.widgets,
+            "header" => &mut next.header,
+            "address" => &mut next.address,
+            "menu" => &mut next.menu,
+            "sections" => &mut next.order,
+            _ => return Err("Unknown group"),
+        };
+        let index = order.iter().position(|v| v == item).ok_or("Unknown item")?;
+        if destination >= order.len() {
+            return Err("Unknown slot");
+        }
+        let value = order.remove(index);
+        order.insert(destination, value);
+        if !next.valid() {
+            return Err("Invalid placement");
+        }
+        *self = next;
+        Ok(())
     }
     /// One value of the editor. Numbers come in `n`, switches flip.
     pub fn set(&mut self, key: &str, n: u32) -> Result<(), &'static str> {
@@ -81,6 +190,13 @@ impl Layout {
             "search" => next.search = !next.search,
             "tiles" => next.tiles = !next.tiles,
             "reset" => next = Layout::default(),
+            value if value.starts_with("align:") => {
+                let i = HOME
+                    .iter()
+                    .position(|v| *v == &value[6..])
+                    .ok_or("Unknown widget")?;
+                next.alignments[i] = u8::try_from(n).map_err(|_| "Out of range")?;
+            }
             _ => return Err("Unknown layout setting"),
         }
         if !next.valid() {
@@ -103,6 +219,22 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn slots_survive_legacy_profiles_and_restart() {
+        let mut layout: Layout = serde_json::from_str(r#"{"icons":125}"#).unwrap();
+        assert!(layout.valid());
+        layout.move_item("commands", "menu", 14).unwrap();
+        layout.move_item("widgets", "logo", 0).unwrap();
+        layout.set("align:logo", 2).unwrap();
+        let before = layout.clone();
+        assert!(layout.move_item("commands", "address", 12).is_err());
+        assert!(layout.set("align:logo", 3).is_err());
+        assert_eq!(before, layout);
+        assert_eq!(
+            layout,
+            serde_json::from_str(&serde_json::to_string(&layout).unwrap()).unwrap()
+        );
+    }
     #[test]
     fn editor_values_stay_in_range() {
         let mut l = Layout::default();

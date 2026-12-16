@@ -324,7 +324,10 @@ fn ffi_roundtrip() {
         text
     };
     assert!(ask(&["init", "1", ""]).contains("\"favorites\""));
-    assert!(!ask(&["new", "0", ""]).contains("\"favorites\""));
+    let response: serde_json::Value = serde_json::from_str(&ask(&["new", "0", ""])).unwrap();
+    for key in ["favorites", "palette", "layout"] {
+        assert!(response.get(key).is_none());
+    }
     assert!(ask(&["theme", "1"]).contains("\"favorites\""));
     assert!(ask(&["nonsense"]).starts_with('!'));
     // A second window has its own tabs, common bookmarks and a common journal.

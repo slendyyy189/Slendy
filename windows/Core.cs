@@ -115,6 +115,7 @@ class State
         exceptions = old.exceptions;
         awake = old.awake;
         palette = old.palette;
+        layout = old.layout;
         tiles = old.tiles;
         favorites = old.favorites;
         notes = old.notes;

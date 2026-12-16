@@ -1,4 +1,4 @@
-﻿// Toolbar, address field with local suggestions, sidebar and the home page.
+// Toolbar, address field with local suggestions, sidebar and the home page.
 using System;
 using System.IO;
 using System.Linq;
@@ -16,33 +16,31 @@ using V = System.Windows.VerticalAlignment;
 using Path = System.IO.Path;
 partial class Shell
 {
+    readonly Dictionary<string, Button> commandButtons = new Dictionary<string, Button>();
     DockPanel Toolbar()
     {
         var p = new DockPanel { Height = new[] { 39, 44, 49 }[s.density], Margin = new Thickness(10, 0, 9, 4) };
-        Put(p, TopIcon("\uE72B", "Назад", () => NavigateHistory(false)));
-        Put(p, TopIcon("\uE72A", "Вперёд", () => NavigateHistory(true)));
-        reload = TopIcon("\uE72C", "Обновить / остановить",
-                         () =>
-                         {
-                             if (Core != null && loading.Contains(s.current))
-                                 Core.Stop();
-                             else
-                                 Reload(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
-                         });
-        Put(p, reload);
-        if (s.preferences.home_button)
-            Put(p, TopIcon("\uE80F", "Домашняя страница", GoHome));
-        menuButton = TopIcon("\uE712", "Меню", () => Flyout("menu"));
-        Put(p, menuButton, Dock.Right);
-        profileButton = TopIcon("\uE77B", "Профили", () => Flyout("profiles"));
-        Put(p, profileButton, Dock.Right);
-        extensionButton = TopIcon("\uEA86", "Расширения", () => Flyout("extensions"));
+        commandButtons.Clear();
+        commandButtons["back"] = TopIcon("\uE72B", "Назад", () => NavigateHistory(false));
+        commandButtons["forward"] = TopIcon("\uE72A", "Вперёд", () => NavigateHistory(true));
+        commandButtons["reload"] = reload = TopIcon("\uE72C", "Обновить / остановить", () =>
+        {
+            if (Core != null && loading.Contains(s.current)) Core.Stop();
+            else Reload(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        });
+        commandButtons["home"] = TopIcon("\uE80F", "Домашняя страница", GoHome);
+        commandButtons["home"].Visibility = s.preferences.home_button ? Visibility.Visible : Visibility.Collapsed;
+        commandButtons["menu"] = menuButton = TopIcon("\uE712", "Меню", () => Flyout("menu"));
+        commandButtons["profile"] = profileButton = TopIcon("\uE77B", "Профили", () => Flyout("profiles"));
+        commandButtons["extensions"] = extensionButton = TopIcon("\uEA86", "Расширения", () => Flyout("extensions"));
         extensionButton.Visibility = s.preferences.extensions && !incog ? Visibility.Visible : Visibility.Collapsed;
-        Put(p, extensionButton, Dock.Right);
-        arrow = TopIcon("\uE896", "Загрузки", () => Flyout("downloads"));
-        Put(p, arrow, Dock.Right);
-        star = TopIcon("\uE734", "Закладка · Ctrl+D", Bookmark);
-        Put(p, star, Dock.Right);
+        commandButtons["downloads"] = arrow = TopIcon("\uE896", "Загрузки", () => Flyout("downloads"));
+        commandButtons["bookmark"] = star = TopIcon("\uE734", "Закладка · Ctrl+D", Bookmark);
+        commandButtons["start"] = TopIcon("\uE80F", "Главная", () => { if (s.Active.url != "") New(); else Show(""); });
+        commandButtons["favorites"] = TopIcon("\uE734", "Закладки", () => Open("favorites"));
+        commandButtons["history"] = TopIcon("\uE81C", "История", () => Open("history"));
+        commandButtons["files"] = TopIcon("\uE896", "Загрузки", () => Open("downloads"));
+        commandButtons["settings"] = TopIcon("\uE713", "Настройки", () => { category = 0; Open("settings"); });
         var bar = new DockPanel();
         connection = TopIcon("\uEA18", "Адрес и защита",
                              () =>
@@ -55,16 +53,20 @@ partial class Shell
                                  category = 2;
                                  Open("settings");
                              });
-        Put(bar, connection);
-        Put(bar, TopIcon("\uE72A", "Перейти", () => Go(address.Text)), Dock.Right);
+        var buttons = new Dictionary<string, UIElement>();
+        buttons["connection"] = connection;
+        buttons["go"] = TopIcon("\uE72A", "Перейти", () => Go(address.Text));
         keyButton = TopIcon("\uE8D7", "Подставить логин и пароль", () => Flyout("logins"));
         keyButton.Visibility = Visibility.Collapsed;
-        Put(bar, keyButton, Dock.Right);
-        Put(bar, StoreButton(), Dock.Right);
+        buttons["fillLogin"] = keyButton;
+        buttons["store"] = StoreButton();
         zoomBadge = Btn("", () => Zoom("zoomReset"), "Сбросить масштаб", double.NaN, 26);
         zoomBadge.Visibility = Visibility.Collapsed;
         zoomBadge.Padding = new Thickness(8, 0, 8, 0);
-        Put(bar, zoomBadge, Dock.Right);
+        buttons["zoomBadge"] = zoomBadge;
+        int fieldSlot = Array.IndexOf(Shape.address, "field");
+        foreach (var id in Shape.address.Take(fieldSlot)) Put(bar, buttons[id]);
+        foreach (var id in Shape.address.Skip(fieldSlot + 1).Reverse()) Put(bar, buttons[id], Dock.Right);
         address = Field();
         AutomationProperties.SetName(address, L("Адресная строка"));
         address.GotKeyboardFocus += (o, e) => address.SelectAll();
@@ -87,9 +89,14 @@ partial class Shell
         field.TextChanged += (o, e) => placeholder.Visibility =
             field.Text == "" ? Visibility.Visible : Visibility.Hidden;
         bar.Children.Add(ah);
-        var box = Box(bar, 22, Own("address", "") != "" ? Paint("address", "") : null);
+        var box = Box(bar, 7, Own("address", "") != "" ? Paint("address", "") : null);
         box.Margin = new Thickness(9, 3, 8, 3);
-        box.BorderBrush = B("#897E70A9");
+        box.BorderBrush = line;
+        var order = Shape.commands.TakeWhile(id => id != "rail").ToList();
+        if (s.side == 2 && !order.Contains("menu")) order.Add("menu");
+        int split = order.IndexOf("address");
+        foreach (var id in order.Take(split)) Put(p, commandButtons[id]);
+        foreach (var id in order.Skip(split + 1).Reverse()) Put(p, commandButtons[id], Dock.Right);
         p.Children.Add(box);
         return p;
     }
@@ -326,7 +333,7 @@ partial class Shell
             FrameworkElement field = f;
             while (!(field is Border) && VisualTreeHelper.GetParent(field) is FrameworkElement)
                 field = (FrameworkElement)VisualTreeHelper.GetParent(field);
-            var plate = Box(list, 14, B(light ? "#FFFCFCFF" : "#FF1C1D28"));
+            var plate = Box(list, 14, B(light ? "#FFFAF9F6" : "#FF242426"));
             plate.Padding = M(4);
             plate.Width = Math.Max(260, field.TransformToAncestor(this).TransformBounds(
                                             new Rect(0, 0, field.ActualWidth, field.ActualHeight)).Width);
@@ -430,7 +437,7 @@ partial class Shell
                 bool want = s.side == 3 && Compact && !full && (sideHost.IsMouseOver || peek != null && peek.IsMouseOver);
                 if (want && (peek == null || !peek.IsOpen))
                 {
-                    var wide = Sidebar(false);
+                    var wide = Sidebar(false, true);
                     wide.Width = Math.Max(216, Math.Min(252, ActualWidth * .17));
                     wide.Height = sideHost.ActualHeight;
                     Scaled(wide);
@@ -454,31 +461,34 @@ partial class Shell
         if (open || peek != null)
             peekTimer.Start();
     }
-    Border Sidebar(bool mini)
+    Border Sidebar(bool mini, bool preview = false)
     {
         var p = new DockPanel { Margin = mini ? new Thickness(3, 9, 5, 9) : M(9) };
         var a = new StackPanel();
-        string[] names = { "Главная", "Закладки", "История", "Загрузки" },
-                 tips = { "Главная · поиск и быстрые ссылки Slendy", "Закладки", "История", "Загрузки" },
-                 syms = { "\uE80F", "\uE734", "\uE81C", "\uE896" }, ids = { "", "favorites", "history", "downloads" };
-        for (int i = 0; i < 4; i++)
+        foreach (var id in Shape.commands.SkipWhile(key => key != "rail").Skip(1))
         {
-            var id = ids[i];
-            var b = SideBtn(syms[i], names[i], tips[i], mini,
-                            () =>
-                            {
-                                if (id != "")
-                                    Open(id);
-                                else if (s.Active.url != "")
-                                    New();
-                                else
-                                {
-                                    page = "";
-                                    Render();
-                                }
-                            },
-                            page == id && (id != "" || s.Active.url == ""));
-            a.Children.Add(b);
+            var original = commandButtons[id];
+            if (original.Visibility != Visibility.Visible) continue;
+            var glyph = ((TextBlock)original.Content).Text;
+            var title = (string)original.ToolTip;
+            if (preview)
+            {
+                a.Children.Add(SideBtn(glyph, title, title, mini, () =>
+                {
+                    if (peek != null) peek.IsOpen = false;
+                    original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }, false));
+                continue;
+            }
+            var parent = original.Parent as System.Windows.Controls.Panel;
+            if (parent != null) parent.Children.Remove(original);
+            original.Width = mini ? 36 : 42;
+            original.Height = 36;
+            var lineBox = new DockPanel();
+            Put(lineBox, original);
+            if (!mini)
+                lineBox.Children.Add(Btn(title, () => original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)), title));
+            a.Children.Add(lineBox);
         }
         a.Children.Add(new Border { Height = 1, Background = line, Margin = M(6) });
         var header = new DockPanel();
@@ -566,19 +576,10 @@ partial class Shell
             box.BorderBrush = line;
             Put(p, box, Dock.Bottom);
         }
-        var settings = SideBtn("\uE713", "Настройки", "Настройки", mini,
-                               () =>
-                               {
-                                   category = 0;
-                                   Open("settings");
-                               },
-                               page == "settings");
-        settings.Margin = new Thickness(2, 4, 2, 10);
-        Put(p, settings, Dock.Bottom);
         p.Children.Add(new ScrollViewer { Content = a, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         return Box(
             p, 16, Own("sidebar", "") != "" ? Paint("sidebar", "")
-                   : light ? glass : new LinearGradientBrush(Color.FromRgb(26, 26, 38), Color.FromRgb(40, 39, 56), 70));
+                   : Paint("sidebar", light ? "#F0EFEC" : "#202022"));
     }
     FrameworkElement Brand(Link tile)
     {
@@ -593,9 +594,15 @@ partial class Shell
         if (colors.ContainsKey(name))
             try
             {
-                var xml = new System.Xml.XmlDocument { XmlResolver = null };
-                xml.Load(Path.Combine(assets, name + ".svg"));
-                var data = Geometry.Parse(xml.GetElementsByTagName("path")[0].Attributes["d"].Value);
+                Geometry data;
+                if (!brandGeometry.TryGetValue(name, out data))
+                {
+                    var xml = new System.Xml.XmlDocument { XmlResolver = null };
+                    xml.Load(Path.Combine(assets, name + ".svg"));
+                    data = Geometry.Parse(xml.GetElementsByTagName("path")[0].Attributes["d"].Value);
+                    data.Freeze();
+                    brandGeometry.Add(name, data);
+                }
                 var shape = new System.Windows.Shapes.Path { Data = data, Fill = B(colors[name]), Width = 33,
                                                              Height = 33, Stretch = Stretch.Uniform };
                 if (name == "google")
@@ -634,6 +641,7 @@ partial class Shell
             Act("tile", i, answer[0], answer[1]);
     }
     Image wallpaper;
+    static readonly Dictionary<string, Geometry> brandGeometry = new Dictionary<string, Geometry>();
     Viewbox welcome;
     /// Wallpaper and content are kept. A resize or an opened panel only moves them.
     void Home()
@@ -642,7 +650,7 @@ partial class Shell
         HomeMenuReady();
         var l = Shape;
         var key = String.Join("|", s.tiles.Select(t => t.title + "\n" + t.url)) + s.opacity + locale +
-                  String.Join(",", l.clock, l.logo, l.search, l.tiles, l.tile, l.scale, l.icons, l.radius);
+                  String.Join(",", l.widgets) + String.Join(",", l.alignments) + String.Join(",", l.clock, l.logo, l.search, l.tiles, l.tile, l.scale, l.icons, l.radius);
         if (welcome == null || key != homeKey)
         {
             bool first = welcome == null;
@@ -685,7 +693,8 @@ partial class Shell
                          ? 1
                          : source.CompositionTarget.TransformToDevice.M11;
         // A few fixed sizes, so a resize does not decode the picture again and again.
-        int width = s.mode == 2 ? 1080 : ActualWidth * dpi <= 1280 ? 1280 : ActualWidth * dpi <= 1920 ? 1920 : 2560;
+        int width = s.mode == 2 ? 1080 : Math.Max(512, Math.Min(2560,
+            (int)Math.Ceiling(Math.Max(1, ActualWidth - (s.side == 2 ? 0 : SideWidth)) * dpi / 128) * 128));
         int blur = s.mode == 2 || Gaming ? 0 : s.blur;
         var key = file + "|" + width + "|" + blur;
         double opacity = s.brightness / 100.0 * (light ? .44 : 1);
@@ -778,62 +787,48 @@ partial class Shell
         result.Freeze();
         return result;
     }
-    System.Windows.Threading.DispatcherTimer clockTimer;
     /// Time and date above the logo. The timer runs only while the home page is on screen.
     FrameworkElement Clock()
     {
-        var box = new StackPanel { HorizontalAlignment = H.Center, Margin = new Thickness(0, 0, 0, 18) };
-        var time = T("", 64);
-        time.FontFamily = new FontFamily("Segoe UI Light");
-        time.HorizontalAlignment = H.Center;
-        var date = T("", 16, muted);
-        date.HorizontalAlignment = H.Center;
+        var box = Row();
+        box.HorizontalAlignment = H.Center;
+        box.Margin = new Thickness(0, 0, 0, 24);
+        var time = T("", 22);
+        time.FontFamily = new FontFamily("Consolas");
+        time.FontWeight = FontWeights.SemiBold;
+        var date = T("", 14, muted);
+        date.Margin = new Thickness(14, 0, 0, 0);
         box.Children.Add(time);
         box.Children.Add(date);
         var culture = System.Globalization.CultureInfo.GetCultureInfo(locale == "en" ? "en-US" : locale == "de" ? "de-DE" : "ru-RU");
+        var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background);
         Action draw = () =>
         {
             var now = DateTime.Now;
             time.Text = now.ToString("HH:mm");
-            var day = now.ToString("dddd, d MMMM", culture);
-            date.Text = char.ToUpper(day[0]) + day.Substring(1);
+            date.Text = now.ToString("dddd, d MMMM", culture);
+            timer.Interval = TimeSpan.FromMilliseconds(60010 - now.Second * 1000 - now.Millisecond);
         };
+        timer.Tick += (o, e) => draw();
+        box.IsVisibleChanged += (o, e) => { if (box.IsVisible) { draw(); timer.Start(); } else timer.Stop(); };
+        box.Unloaded += (o, e) => timer.Stop();
         draw();
-        if (clockTimer != null)
-            clockTimer.Stop();
-        clockTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
-            { Interval = TimeSpan.FromSeconds(10) };
-        clockTimer.Tick += (o, e) =>
-        {
-            if (HomeShows || IsVisible && home.IsVisible)
-                draw();
-        };
-        clockTimer.Start();
         return box;
     }
     Viewbox Welcome()
     {
         var content = new StackPanel { Width = 785, VerticalAlignment = V.Center, HorizontalAlignment = H.Center,
-                                       Margin = new Thickness(0, 0, 0, 70) };
+                                       Margin = new Thickness(0, 0, 0, 0) };
         var lay = Shape;
-        if (lay.clock)
-            content.Children.Add(Clock());
-        var logo = Row();
-        logo.HorizontalAlignment = H.Center;
-        logo.Children.Add(Pic("logo.png", 128));
-        var word = T("Slendy", 71);
-        word.FontFamily = new FontFamily("Segoe UI Light");
-        word.Margin = new Thickness(10, 0, 0, 7);
+        var items = new Dictionary<string, FrameworkElement>();
+        if (lay.clock) items["clock"] = Clock();
+        var logo = new StackPanel { HorizontalAlignment = H.Center, Margin = new Thickness(0, 0, 0, 24) };
+        logo.Children.Add(Pic("logo.png", 110));
+        var word = T(incog ? "Приватное окно" : "Slendy", incog ? 30 : 52);
+        word.FontFamily = new FontFamily("Segoe UI Semibold");
+        word.HorizontalAlignment = H.Center;
         logo.Children.Add(word);
-        if (lay.logo)
-            content.Children.Add(logo);
-        var slogan = T(incog ? "Приватное окно" : "Быстрый. Лёгкий. Твой.", 20, muted);
-        slogan.HorizontalAlignment = H.Center;
-        slogan.Margin = new Thickness(0, 1, 0, 49);
-        if (lay.logo)
-            content.Children.Add(slogan);
-        else
-            content.Children.Add(new Border { Height = 30 });
+        if (lay.logo) items["logo"] = logo;
         var p = new DockPanel { Margin = new Thickness(16, 3, 6, 3) };
         Put(p, I("\uE721", 20));
         var f = Field();
@@ -848,12 +843,12 @@ partial class Shell
         holder.Children.Add(f);
         f.TextChanged += (o, e) => hint.Visibility = f.Text == "" ? Visibility.Visible : Visibility.Hidden;
         p.Children.Add(holder);
-        var search = Box(p, 29, glass);
+        var search = Box(p, 7, glass);
         search.Height = 56;
-        search.Width = 674;
+        search.Width = 624;
         search.BorderBrush = B("#997D759D");
         if (lay.search)
-            content.Children.Add(search);
+            items["search"] = search;
         var row = new WrapPanel { HorizontalAlignment = H.Center, Margin = new Thickness(0, 32, 0, 0),
                                   Width = Math.Min(784, (lay.tile + 12) * (s.tiles.Length + 1)) };
         double k = lay.tile / 86.0;
@@ -880,13 +875,27 @@ partial class Shell
                         },
                         l == null ? "Добавить" : l.url, lay.tile, lay.tile + 8);
             if (l != null)
+            {
                 LinkMouse(b, l);
+                Point start = new Point();
+                b.PreviewMouseLeftButtonDown += (o, e) => start = e.GetPosition(row);
+                b.PreviewMouseMove += (o, e) =>
+                {
+                    if (e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(row) - start).Length > 8)
+                        DragDrop.DoDragDrop(b, new DataObject("SlendyTile", j), DragDropEffects.Move);
+                };
+                b.AllowDrop = true;
+                b.Drop += (o, e) =>
+                {
+                    if (!e.Data.GetDataPresent("SlendyTile")) return;
+                    Act("moveTile", (int)e.Data.GetData("SlendyTile"), j.ToString());
+                    e.Handled = true;
+                };
+            }
             b.Margin = M(6);
             Lively(b);
             AutomationProperties.SetName(b, l == null ? L("Добавить") : l.title);
-            b.Background = light ? glass
-                                 : new LinearGradientBrush(Color.FromArgb((byte)(s.opacity * 2.5), 46, 46, 63),
-                                                           Color.FromArgb((byte)(s.opacity * 2.5), 20, 20, 30), 77);
+            b.Background = glass;
             b.BorderBrush = line;
             b.Padding = M(1);
             if (l != null)
@@ -905,7 +914,15 @@ partial class Shell
             row.Children.Add(b);
         }
         if (Shape.tiles)
-            content.Children.Add(row);
+            items["tiles"] = row;
+        foreach (string id in lay.widgets)
+            if (items.ContainsKey(id))
+            {
+                var element = items[id];
+                int i = Array.IndexOf(new[] { "clock", "logo", "search", "tiles" }, id);
+                element.HorizontalAlignment = new[] { H.Left, H.Center, H.Right }[lay.alignments[i]];
+                content.Children.Add(element);
+            }
         return new Viewbox { Child = content, StretchDirection = StretchDirection.DownOnly };
     }
 }

@@ -1,4 +1,4 @@
-﻿// Internal pages over the home page: settings, history, downloads, resources and the others.
+// Internal pages over the home page: settings, history, downloads, resources and the others.
 using System;
 using System.IO;
 using System.Linq;
@@ -74,7 +74,7 @@ partial class Shell
     double PanelWidth(string name)
     {
         double room = ActualWidth - (s.side == 2 ? 0 : SideWidth) - 30;
-        return Math.Max(300, Math.Min(InSettings(name) ? 900 : 780, room));
+        return Math.Max(300, Math.Min(InSettings(name) ? 1480 : 780, room));
     }
     void SizePanel()
     {
@@ -130,17 +130,19 @@ partial class Shell
         var view = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                       Focusable = false };
         var inside = new DockPanel();
-        var border = Box(inside, 18, Paint("surface", light ? "#FAF9F9FF" : "#F81B1C27"));
-        border.Margin = M(15);
+        var border = Box(inside, 18, Paint("surface", light ? "#FAF9F9FF" : "#FF242426"));
+        border.Margin = settings ? M(0) : M(15);
+        if (settings) border.CornerRadius = new CornerRadius(0);
         border.Width = PanelWidth(page);
-        border.MaxHeight = 760;
+        border.MaxHeight = settings ? double.PositiveInfinity : 760;
+        if (settings) border.VerticalAlignment = V.Stretch;
         if (settings)
             Put(inside, SectionList(border.Width < 640));
         var head = new DockPanel { Margin = new Thickness(22, 14, 14, 8) };
         Put(inside, head, Dock.Top);
         Put(head, Mini("\uE8BB", "Закрыть", () => Open(page)), Dock.Right);
         var name = page == "settings" ? Sections.First(x => x[0] == page && x[1] == category.ToString())[3] : Titles[page];
-        var title = T(name, 19);
+        var title = T(name, settings ? 28 : 19);
         title.FontWeight = FontWeights.SemiBold;
         head.Children.Add(title);
         panelTop = new StackPanel { Margin = new Thickness(20, 0, 20, 0) };
@@ -337,13 +339,28 @@ partial class Shell
                                                      },
                              30));
     }
-    void MenuPage(StackPanel p)
+    static readonly Dictionary<string,string> MenuIcons = new Dictionary<string,string>
     {
-        MenuCommand(p, "\uE710", "new");
-        MenuCommand(p, "\uE78B", "window");
-        MenuCommand(p, "\uE727", "private");
-        MenuCommand(p, "\uE8E5", "open");
-        p.Children.Add(Rule(line));
+        {"new","\uE710"},
+        {"window","\uE78B"},
+        {"private","\uE727"},
+        {"open","\uE8E5"},
+        {"history","\uE81C"},
+        {"downloads","\uE896"},
+        {"favorites","\uE734"},
+        {"tabs","\uE7C4"},
+        {"find","\uE721"},
+        {"print","\uE749"},
+        {"save","\uE74E"},
+        {"pip","\uE8A7"},
+        {"split","\uE89F"},
+        {"devtools","\uE943"},
+        {"resources","\uE9D9"},
+        {"settings","\uE713"},
+        {"closeWindow","\uE711"},
+    };
+    void MenuZoom(StackPanel p)
+    {
         var zoom = new DockPanel { Height = 36 };
         var sign = I("\uE8A3", 15, muted);
         sign.Width = 24;
@@ -363,23 +380,9 @@ partial class Shell
         }
         zoom.Children.Add(T("Масштаб", 13));
         p.Children.Add(zoom);
-        p.Children.Add(Rule(line));
-        MenuCommand(p, "\uE81C", "history");
-        MenuCommand(p, "\uE896", "downloads");
-        MenuCommand(p, "\uE734", "favorites");
-        MenuCommand(p, "\uE7C4", "tabs");
-        p.Children.Add(Item("\uEA86", "Расширения", "", () => Open("extensions"), 30));
-        p.Children.Add(Item("\uE8D7", "Пароли", "", () => Open("logins"), 30));
-        p.Children.Add(Item("\uE8B5", "Перенос данных", "", () => Open("import"), 30));
-        p.Children.Add(Rule(line));
-        MenuCommand(p, "\uE721", "find");
-        MenuCommand(p, "\uE749", "print");
-        MenuCommand(p, "\uE74E", "save");
-        MenuCommand(p, "\uE8A7", "pip");
-        MenuCommand(p, "\uE89F", "split");
-        MenuCommand(p, "\uE943", "devtools");
-        p.Children.Add(Rule(line));
-        MenuCommand(p, "\uE9D9", "resources");
+    }
+    void MenuNotes(StackPanel p)
+    {
         p.Children.Add(Item("\uE70B", "Заметки", "",
                              () =>
                              {
@@ -388,11 +391,25 @@ partial class Shell
                                      Act("notes", 0, n);
                              },
                              30));
-        MenuCommand(p, "\uE713", "settings");
-        MenuCommand(p, "\uE711", "closeWindow");
-        if (!incog)
-            p.Children.Add(Item("\uE895", "Обновление Slendy", availableUpdate == null ? "" : availableUpdate.ToString(),
-                                () => CheckBrowserUpdate(true), 30));
+    }
+    void MenuPage(StackPanel p)
+    {
+        foreach (var id in Shape.menu)
+        {
+            string glyph;
+            if (MenuIcons.TryGetValue(id, out glyph)) { MenuCommand(p, glyph, id); continue; }
+            switch (id)
+            {
+            case "zoom": MenuZoom(p); break;
+            case "extensions": p.Children.Add(Item("\uEA86", "Расширения", "", () => Open("extensions"), 30)); break;
+            case "logins": p.Children.Add(Item("\uE8D7", "Пароли", "", () => Open("logins"), 30)); break;
+            case "import": p.Children.Add(Item("\uE8B5", "Перенос данных", "", () => Open("import"), 30)); break;
+            case "notes": MenuNotes(p); break;
+            case "update":
+                if (!incog) p.Children.Add(Item("\uE895", "Обновление Slendy", availableUpdate == null ? "" : availableUpdate.ToString(), () => CheckBrowserUpdate(true), 30));
+                break;
+            }
+        }
         var version = T("", 11, muted);
         version.Text = "Slendy " + typeof(Shell).Assembly.GetName().Version.ToString(3) + " · WebView2 " +
                        CoreWebView2Environment.GetAvailableBrowserVersionString();
@@ -1379,12 +1396,6 @@ partial class Shell
             return;
         }
         var row = new DockPanel { Tag = "label", Margin = new Thickness(6, 20, 0, 9) };
-        var bar = new Border { Width = 4, Height = 18, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 10, 0),
-                               Background = new LinearGradientBrush(((SolidColorBrush)accent).Color,
-                                                                    Color.FromArgb(90, ((SolidColorBrush)accent).Color.R,
-                                                                                   ((SolidColorBrush)accent).Color.G,
-                                                                                   ((SolidColorBrush)accent).Color.B), 90) };
-        Put(row, bar);
         row.Children.Add(t);
         p.Children.Add(row);
     }
@@ -1587,6 +1598,29 @@ partial class Shell
     }
     void Appearance(StackPanel p)
     {
+        Label(p, "Обои");
+        var pictures = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+        foreach (var item in Gallery.Where(g => g[0].EndsWith(".jpg")))
+        {
+            var entry = item;
+            var preview = new StackPanel();
+            var photo = Pic(entry[0], 224);
+            photo.Width = double.NaN;
+            photo.Height = 110;
+            photo.Stretch = Stretch.UniformToFill;
+            preview.Children.Add(photo);
+            preview.Children.Add(T(entry[1], 13));
+            var option = Btn(preview, () => Act("wall", 0, entry[0]), entry[1], double.NaN, 148,
+                             entry[0] == s.wallpaper && !s.preferences.minimal);
+            option.HorizontalContentAlignment = H.Stretch;
+            pictures.Children.Add(option);
+        }
+        p.Children.Add(pictures);
+        p.Children.Add(Way("\uEB9F", "Галерея обоев", "", () => Show("wallpapers")));
+        Label(p, "Интерфейс");
+        LayoutSlider(p, "Масштаб интерфейса · %", "scale", Shape.scale, 75, 150);
+        LayoutSlider(p, "Размер значков · %", "icons", Shape.icons, 70, 160);
+        p.Children.Add(Small("Редактор интерфейса", StartEditor, "\uE70F"));
         Label(p, "Тема");
         Options(p, new[] { "Тёмная", "Светлая", "Системная" }, s.theme, i => Act("theme", i));
         Label(p, "Акцентный цвет");
@@ -1617,7 +1651,6 @@ partial class Shell
         Options(p, new[] { "Полная", "Значки", "Скрыта", "Авто" }, s.side, i => Act("sidemode", i));
         SwitchRow(p, "Вертикальные вкладки", s.vertical, () => Act("vertical"));
         Label(p, "Обои");
-        p.Children.Add(Way("\uEB9F", "Галерея обоев", "", () => Show("wallpapers")));
         if (s.preferences.minimal)
             p.Children.Add(Note("Обои выключены переключателем «Отключить обои для экономии памяти» в разделе «Производительность». " +
                                 "Выбор обоев включит их снова.", B("#F4A461")));

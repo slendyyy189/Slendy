@@ -1,4 +1,4 @@
-﻿// Building blocks of panels and menus: rows, switches, flyouts beside their buttons, questions.
+// Building blocks of panels and menus: rows, switches, flyouts beside their buttons, questions.
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -258,7 +258,7 @@ partial class Shell
                                Width = flyout == "menu" ? 320 : flyout == "profiles" ? 310 : 370,
                                MaxHeight = Math.Max(240, ActualHeight - 110),
                                CornerRadius = new CornerRadius(14),
-                               Background = B(light ? "#FFFCFCFF" : "#FF1C1D28"),
+                               Background = B(light ? "#FFFAF9F6" : "#FF242426"),
                                BorderBrush = line,
                                BorderThickness = M(1),
                                Focusable = true,

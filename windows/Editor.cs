@@ -1,4 +1,4 @@
-﻿// The owner shapes the browser: colors picked by eye, places and sizes of the window parts,
+// The owner shapes the browser: colors picked by eye, places and sizes of the window parts,
 // the menu of the home page, the wallpaper gallery and the motion of the interface.
 using System;
 using System.Collections.Generic;
@@ -20,7 +20,8 @@ class Layout
 {
     public int toolbar = 0, sidebar = 0, scale = 100, icons = 100, radius = 14, tile = 86;
     public bool motion = true, clock = true, logo = true, search = true, tiles = true;
-    public string[] order = null;
+    public string[] order = null, commands = null, widgets = null, header = null, menu = null, address = null;
+    public int[] alignments = null;
 }
 
 partial class Shell
@@ -247,7 +248,7 @@ partial class Shell
         actions.Children.Add(Small("Готово", () => picker.IsOpen = false, ""));
         body.Children.Add(actions);
         draw();
-        var card = Box(body, 16, Paint("surface", light ? "#FFFCFCFF" : "#FF1C1D28"));
+        var card = Box(body, 16, Paint("surface", light ? "#FFFAF9F6" : "#FF242426"));
         card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = .45 };
         card.Margin = M(12);
         Scaled(card);
@@ -343,6 +344,7 @@ partial class Shell
 
     // ---- The wallpaper gallery. Pictures drawn by the browser itself: nothing is downloaded.
     static readonly string[][] Gallery = {
+        new[] { "basalt.jpg", "Базальт" }, new[] { "canyon.jpg", "Каньон" }, new[] { "polar.jpg", "Полярная ночь" },
         new[] { "mountain", "Горы" }, new[] { "night", "Сумерки" }, new[] { "gallery:aurora", "Северное сияние" },
         new[] { "gallery:sunset", "Закат" }, new[] { "gallery:ocean", "Океан" }, new[] { "gallery:forest", "Лес" },
         new[] { "gallery:neon", "Неон" }, new[] { "gallery:ember", "Угли" }, new[] { "gallery:mint", "Мята" },
@@ -403,9 +405,9 @@ partial class Shell
             var g = item;
             var face = new Grid { Width = 150, Height = 92 };
             var picture = new Border { CornerRadius = new CornerRadius(12), ClipToBounds = true };
-            if (g[0] == "mountain" || g[0] == "night")
+            if (g[0] == "mountain" || g[0] == "night" || g[0].EndsWith(".jpg"))
             {
-                var file = Path.Combine(assets, g[0] + ".png");
+                var file = Path.Combine(assets, g[0].EndsWith(".jpg") ? g[0] : g[0] + ".png");
                 try { picture.Background = new ImageBrush(Decode(file, 320)) { Stretch = Stretch.UniformToFill }; }
                 catch (Exception) { picture.Background = panel; }
             }
@@ -478,10 +480,9 @@ partial class Shell
     {
         var l = Shape;
         var open = Small("Открыть редактор интерфейса", StartEditor, "");
-        open.Background = new LinearGradientBrush(((SolidColorBrush)accent).Color, Color.FromArgb(0, 0, 0, 0), 0) { Opacity = .55 };
+        open.BorderBrush = line;
         p.Children.Add(open);
-        p.Children.Add(Note("В редакторе части окна перетаскиваются мышью: адресная строка — вверх или вниз, " +
-                            "боковая панель — влево или вправо."));
+        p.Children.Add(Note("Перетащите строку или используйте стрелки."));
         Label(p, "Расположение");
         Options(p, new[] { "Адресная строка сверху", "Адресная строка снизу" }, l.toolbar, i => Act("layout", i, "toolbar"));
         Options(p, new[] { "Панель слева", "Панель справа" }, l.sidebar, i => Act("layout", i, "sidebar"));
@@ -586,6 +587,7 @@ partial class Shell
         head.Children.Add(title);
         p.Children.Add(head);
         p.Children.Add(Note("Возьмите подсвеченную часть окна мышью и отпустите там, где она должна стоять."));
+        AddSlotEditor(p);
         LayoutSlider(p, "Масштаб · %", "scale", l.scale, 75, 150);
         LayoutSlider(p, "Значки · %", "icons", l.icons, 70, 160);
         LayoutSlider(p, "Скругление", "radius", l.radius, 0, 24);
@@ -616,13 +618,15 @@ partial class Shell
                                                    AfterLayout(PlaceEditor);
                                                }, ""));
         var done = Small("Готово", StopEditor, "");
-        done.Background = accent;
+        done.Background = Paint("selection", light ? "#70402D" : "#885237");
+        done.Foreground = Brushes.White;
         end.Children.Add(done);
         p.Children.Add(end);
-        var card = Box(p, 18, Paint("surface", light ? "#FFFCFCFF" : "#FF1C1D28"));
-        card.HorizontalAlignment = H.Center;
+        var scroller = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(200, (ActualHeight - 130) / Ui) };
+        var card = Box(scroller, 8, Paint("surface", light ? "#FFFAF9F6" : "#FF242426"));
+        card.HorizontalAlignment = H.Right;
         card.VerticalAlignment = Shape.toolbar == 1 ? V.Top : V.Bottom;
-        card.Margin = new Thickness(0, 80, 0, 80);
+        card.Margin = new Thickness(12, 54, 16, 54);
         card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 6, Opacity = .5 };
         Scaled(card);
         return card;
@@ -651,13 +655,6 @@ partial class Shell
         Canvas.SetLeft(frameBox, box.X);
         Canvas.SetTop(frameBox, box.Y);
         canvas.Children.Add(frameBox);
-        // Pulse, so the owner sees what can be taken.
-        if (Motion)
-        {
-            var pulse = new DoubleAnimation(.55, 1, TimeSpan.FromMilliseconds(900)) { AutoReverse = true,
-                                                                                       RepeatBehavior = RepeatBehavior.Forever };
-            frameBox.BeginAnimation(UIElement.OpacityProperty, pulse);
-        }
         double W = rootGrid.ActualWidth, Hh = rootGrid.ActualHeight;
         Rect first, second;
         if (vertical)
@@ -795,13 +792,13 @@ partial class Shell
             Math.Max(1, (int)tab.ActualWidth), Math.Max(1, (int)tab.ActualHeight), 96, 96, PixelFormats.Pbgra32);
         shot.Render(tab);
         var stack = new StackPanel();
-        var head = new Border { CornerRadius = new CornerRadius(11), Background = Paint("surface", light ? "#FFFCFCFF" : "#FF1C1D28"),
+        var head = new Border { CornerRadius = new CornerRadius(11), Background = Paint("surface", light ? "#FFFAF9F6" : "#FF242426"),
                                 BorderBrush = accent, BorderThickness = M(1.5), Padding = M(2),
                                 Child = new Image { Source = shot, Width = tab.ActualWidth, Height = tab.ActualHeight } };
         stack.Children.Add(head);
         var page = new Border { CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 6, 0, 0), Width = 260, Height = 0,
                                 ClipToBounds = true, BorderBrush = line, BorderThickness = M(1),
-                                Background = Paint("surface", light ? "#FFFCFCFF" : "#FF1C1D28") };
+                                Background = Paint("surface", light ? "#FFFAF9F6" : "#FF242426") };
         stack.Children.Add(page);
         ghostHint = T("", 12, Brushes.White);
         var hint = new Border { CornerRadius = new CornerRadius(8), Background = accent, Padding = new Thickness(9, 3, 9, 4),
