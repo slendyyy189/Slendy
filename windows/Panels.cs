@@ -390,6 +390,9 @@ partial class Shell
                              30));
         MenuCommand(p, "\uE713", "settings");
         MenuCommand(p, "\uE711", "closeWindow");
+        if (!incog)
+            p.Children.Add(Item("\uE895", "Обновление Slendy", availableUpdate == null ? "" : availableUpdate.ToString(),
+                                () => CheckBrowserUpdate(true), 30));
         var version = T("", 11, muted);
         version.Text = "Slendy " + typeof(Shell).Assembly.GetName().Version.ToString(3) + " · WebView2 " +
                        CoreWebView2Environment.GetAvailableBrowserVersionString();

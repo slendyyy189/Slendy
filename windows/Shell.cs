@@ -530,6 +530,7 @@ partial class Shell : Window
             Render();
             StartTimers();
             StartFilters();
+            if (window == 0 && !incog) CheckBrowserUpdate(false);
             if (window == 0)
                 TidyIcons(8000);
         };

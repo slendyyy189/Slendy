@@ -31,6 +31,12 @@ Name: browser; Description: "{cm:Browser}"; Flags: unchecked
 english.Browser=List Slendy among the browsers of Windows (you choose the default one yourself)
 russian.Browser=Добавить Slendy в список браузеров Windows (браузер по умолчанию вы выбираете сами)
 german.Browser=Slendy in die Browserliste von Windows aufnehmen (den Standard wählen Sie selbst)
+english.CloseMain=Close the Main profile in Slendy, then retry to back it up.
+russian.CloseMain=Закройте основной профиль Slendy и повторите попытку, чтобы сохранить резервную копию.
+german.CloseMain=Schließen Sie das Hauptprofil in Slendy und versuchen Sie die Sicherung erneut.
+english.BackupFailed=Could not back up the Main profile to
+russian.BackupFailed=Не удалось сохранить копию основного профиля в
+german.BackupFailed=Das Hauptprofil konnte nicht gesichert werden in
 [Files]
 Source: "..\bin\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
@@ -42,3 +48,30 @@ Filename: "{app}\Slendy.exe"; Parameters: "--register"; Flags: runhidden; Tasks:
 Filename: "{app}\Slendy.exe"; Description: "{cm:LaunchProgram,Slendy}"; Flags: nowait postinstall skipifsilent
 [UninstallRun]
 Filename: "{app}\Slendy.exe"; Parameters: "--unregister"; Flags: runhidden; RunOnceId: "SlendyBrowser"
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Source, Backup: String;
+  Code: Integer;
+begin
+  Result := '';
+  Source := ExpandConstant('{localappdata}\Slendy\Profiles\Main');
+  if not DirExists(Source) then Exit;
+  if CheckForMutexes('Local\Slendy-MAIN') then begin
+    Result := CustomMessage('CloseMain');
+    Exit;
+  end;
+  Backup := ExpandConstant('{localappdata}\Slendy\Backups\Main-before-{#SetupSetting("AppVersion")}-')
+    + GetDateTimeString('yyyymmdd-hhnnsszzz', '', '');
+  if DirExists(Backup) or not Exec(ExpandConstant('{sys}\robocopy.exe'),
+    '"' + Source + '" "' + Backup + '" /E /XJ /COPY:DAT /DCOPY:T /R:1 /W:1',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) then begin
+    Result := CustomMessage('BackupFailed') + ' ' + Backup;
+    Exit;
+  end;
+  if (Code <> 0) and (Code <> 1) then
+    Result := CustomMessage('BackupFailed') + ' ' + Backup
+  else if CheckForMutexes('Local\Slendy-MAIN') then
+    Result := CustomMessage('CloseMain');
+end;
