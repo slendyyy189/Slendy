@@ -63,7 +63,7 @@ begin
     Exit;
   end;
   Backup := ExpandConstant('{localappdata}\Slendy\Backups\Main-before-{#SetupSetting("AppVersion")}-')
-    + GetDateTimeString('yyyymmdd-hhnnsszzz', '', '');
+    + GetDateTimeString('yyyymmdd-hhnnsszzz', '-', ':');
   if DirExists(Backup) or not Exec(ExpandConstant('{sys}\robocopy.exe'),
     '"' + Source + '" "' + Backup + '" /E /XJ /COPY:DAT /DCOPY:T /R:1 /W:1',
     '', SW_HIDE, ewWaitUntilTerminated, Code) then begin
