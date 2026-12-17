@@ -51,6 +51,10 @@ partial class Shell
     {
         string k=part.kind;
         if(!IsPanel(k) && !LocalPlayer(k) && !Face(k) && !Feed(k) && !LinkList(k) && k!="Погода")return;
+        if(LinkList(k))inspector.Children.Insert(0,Small("Заголовок",()=>{
+            var name=Ask("\uE70F","Заголовок",part.text);
+            if(name!=null)Edit(()=>part.text=name.Trim());
+        }));
         if(Face(k))inspector.Children.Insert(0,Small("FACEIT API",()=>{
             var field=new PasswordBox {MaxLength=180};
             if(Dialog("\uE72E","FACEIT API","Ключ приложения developers.faceit.com на время сеанса",field,"Подключить","Отмена")){
@@ -105,7 +109,7 @@ partial class Shell
         if(editing || s.mode==2 || Gaming){
             var label=T(editing?"После сохранения":"Пауза",13,muted);
             body.Children.Add(label);
-            if(src!="")body.Children.Add(T(src,12));
+            if(src!="" && !Https(src))body.Children.Add(T(LocalPlayer(k)?Path.GetFileName(src):src,12));
             return;
         }
         if(LocalPlayer(k)){
@@ -211,6 +215,8 @@ partial class Shell
     async void WebPanel(Instance item)
     {
         var p=item.part;
+        var panel=item.body.Parent as ScrollViewer;
+        if(panel!=null)panel.HorizontalScrollBarVisibility=ScrollBarVisibility.Auto;
         bool embed=p.kind!="Веб-панель";
         var view=new WebView2 {Height=Math.Max(p.kind=="Twitch"?300:200,p.height-66),MinWidth=p.kind=="Twitch"?400:200};
         item.body.Children.Add(view);
@@ -252,6 +258,10 @@ partial class Shell
                     e.Response=env.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(html)),200,"OK","Content-Type: text/html; charset=utf-8");
                 }else if(!Https(url) && !url.StartsWith("data:") && !url.StartsWith("blob:https:"))
                     e.Response=env.CreateWebResourceResponse(null,403,"Forbidden","");
+            };
+            web.NavigationCompleted+=(o,e)=>{
+                if(!e.IsSuccess && !item.disposed && e.WebErrorStatus!=CoreWebView2WebErrorStatus.OperationCanceled)
+                    view.ToolTip=L("Источник недоступен");
             };
             web.Navigate(dest);
         }catch(Exception){

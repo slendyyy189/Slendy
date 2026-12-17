@@ -490,8 +490,11 @@ partial class Shell
             original.Height = 36;
             var lineBox = new DockPanel();
             Put(lineBox, original);
-            if (!mini)
-                lineBox.Children.Add(Btn(title, () => original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)), title));
+            if (!mini){
+                var caption=Btn(title, () => original.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)), title);
+                caption.SetValue(PartId,id);
+                lineBox.Children.Add(caption);
+            }
             a.Children.Add(lineBox);
         }
         a.Children.Add(new Border { Height = 1, Background = line, Margin = M(6) });
@@ -709,7 +712,6 @@ partial class Shell
         // A few fixed sizes, so a resize does not decode the picture again and again.
         int width = s.mode == 2 ? 1080 : Math.Max(512, Math.Min(2560,
             (int)Math.Ceiling(Math.Max(1, ActualWidth - (s.side == 2 ? 0 : SideWidth)) * dpi / 128) * 128));
-        int blur = s.mode == 2 || Gaming ? 0 : s.blur;
         var key = file + "|" + width;
         double opacity = s.brightness / 100.0 * (light ? .44 : 1);
         if (wallpaper != null && key.Equals(wallpaper.Tag))
@@ -734,10 +736,9 @@ partial class Shell
                                                  return Decode(file, Math.Min(width, size));
                                              }
                                          });
-            if (wallpaper == wall)
-                wall.Source = picture;
             if(wallpaper==wall)
             {
+                wall.Source = picture;
                 TintWall();
                 if(Motion) wall.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,wall.Opacity,TimeSpan.FromMilliseconds(220)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
             }
@@ -888,7 +889,7 @@ partial class Shell
                 b.PreviewMouseLeftButtonDown += (o, e) => start = e.GetPosition(row);
                 b.PreviewMouseMove += (o, e) =>
                 {
-                    if (e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(row) - start).Length > 8)
+                    if (!editing && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(row) - start).Length > 8)
                         DragDrop.DoDragDrop(b, new DataObject("SlendyTile", j), DragDropEffects.Move);
                 };
                 b.AllowDrop = true;

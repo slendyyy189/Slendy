@@ -68,7 +68,10 @@ partial class Shell
                 continue;
             TabView view;
             if (!strip.TryGetValue(t.id, out view))
+            {
                 strip[t.id] = view = CreateTab(t.id, vertical);
+                if(shown!=0 && !editing)Rise(view.root,5,170);
+            }
             Update(view, t, t.pin && !vertical ? 42 : width, vertical);
             order.Add(view.root);
         }

@@ -82,7 +82,7 @@ partial class Shell
     void Float(string id,FrameworkElement content)
     {
         var part=Spec(id);
-        var holder=new Border { Child=content,Background=Brushes.Transparent };
+        var holder=new Border { Child=(id=="logo" || id=="clock" || id=="tiles")?(UIElement)new Viewbox{Child=content}:content,Background=Brushes.Transparent,ClipToBounds=true };
         if (part.fill!="")holder.Background=B(part.fill);
         holder.CornerRadius=new CornerRadius(part.radius);
         holder.Padding=M(part.padding);
@@ -95,9 +95,10 @@ partial class Shell
         content.VerticalAlignment=V.Stretch;
         if(content is Border) {content.Width=double.NaN;content.Height=double.NaN;}
         floating[id]=holder;
-        Register(id,holder);
+        Register(id,holder);ApplyWords(id,holder);
         board.Children.Add(holder);
         Position(id);
+        if(Motion && part.kind!="" && !editing)holder.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,holder.Opacity,TimeSpan.FromMilliseconds(185)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop,EasingFunction=Smooth});
     }
     void Position(string id)
     {
@@ -122,7 +123,7 @@ partial class Shell
             var part=Spec(id);
             double x=Unit(rect.X-surface.X,surface.Width-rect.Width);
             double y=Unit(rect.Y-surface.Y,surface.Height-rect.Height);
-            if(part.group!="")foreach(var other in design.parts.Values.Where(v=>v!=part && v.group==part.group && !v.locked && v.x>=0))
+            if(part.x>=0 && part.group!="")foreach(var other in design.parts.Values.Where(v=>v!=part && v.group==part.group && !v.locked && v.x>=0))
             {
                 other.x=Unit(other.x+x-part.x,1);
                 other.y=Unit(other.y+y-part.y,1);
@@ -136,7 +137,7 @@ partial class Shell
     partial void StartMove(string id,MouseButtonEventArgs e)
     {
         FrameworkElement element;
-        if(!targets.TryGetValue(id,out element) || !element.IsVisible || Spec(id).locked)return;
+        if(id=="workspace" || !targets.TryGetValue(id,out element) || !element.IsVisible || Spec(id).locked)return;
         dragOrigin=e.GetPosition(rootGrid);
         dragBounds=BoundsOf(element);
         resizing=CanFloat(id) && (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)||
@@ -267,6 +268,7 @@ partial class Shell
             inspector.Children.Add(Small("Свободное размещение",()=>PlaceFree(id,BoundsOf(targets[id]))));
             return;
         }
+        if(part.kind=="")inspector.Children.Add(Small("По умолчанию",()=>Edit(()=>{part.x=part.y=-1;})));
         Range("Ширина",part.width,64,1400,v=>{part.width=v;Position(id);});
         Range("Высота",part.height,32,800,v=>{part.height=v;Position(id);});
         Range("X · %",(int)(part.x*100),0,100,v=>{part.x=v*.01;Position(id);});

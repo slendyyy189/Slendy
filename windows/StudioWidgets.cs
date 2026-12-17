@@ -42,6 +42,7 @@ partial class Shell
     }
     readonly List<Instance> instances=new List<Instance>();
     readonly Dictionary<string,Action> builders=new Dictionary<string,Action>();
+    readonly Dictionary<string,System.Diagnostics.Stopwatch> watches=new Dictionary<string,System.Diagnostics.Stopwatch>();
     bool widgetsOn;
     partial void SuspendWidgets()
     {
@@ -64,14 +65,16 @@ partial class Shell
     }
     partial void AddWidgets()
     {
+        if(!editing)foreach(var key in watches.Keys.Where(id=>!design.parts.ContainsKey(id)).ToArray())watches.Remove(key);
         foreach(var pair in design.parts.Where(p=>p.Value.kind!="" && !p.Value.hidden).ToList())
         {
             var id=pair.Key;
             var part=pair.Value;
             var wrap=new DockPanel {LastChildFill=true,ClipToBounds=true};
             var title=T(part.kind,13,part.color==""?muted:B(part.color));
+            if(LinkList(part.kind) && part.text!="")title.Text=part.text;
             title.Margin=new Thickness(4,1,1,5);
-            Put(wrap,title,Dock.Top);
+            if(part.label)Put(wrap,title,Dock.Top);
             var view=new ScrollViewer {VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
             wrap.Children.Add(view);
             Float(id,wrap);
@@ -80,7 +83,7 @@ partial class Shell
                 var item=new Instance{id=id,part=part};
                 instances.Add(item);
                 view.Content=item.body;
-                BuildWidget(item);
+                BuildWidget(item);ApplyWords(id,wrap);
             };
         }
         SyncWidgets();
@@ -103,7 +106,14 @@ partial class Shell
     {
         var search=Field();
         search.ToolTip=L("Поиск виджетов");
-        inspector.Children.Add(search);
+        var holder=new Grid();
+        var prompt=T("Поиск виджетов",13,muted);
+        prompt.Margin=new Thickness(10,6,5,6);
+        prompt.IsHitTestVisible=false;
+        holder.Children.Add(prompt);
+        holder.Children.Add(search);
+        search.TextChanged+=(o,e)=>prompt.Visibility=search.Text==""?Visibility.Visible:Visibility.Hidden;
+        inspector.Children.Add(Box(holder,6,Soft));
         var list=new StackPanel();
         inspector.Children.Add(list);
         Action filter=()=>{
@@ -129,9 +139,14 @@ partial class Shell
         if(part.kind=="")return;
         if(part.kind=="Заметки" || part.kind=="Список задач")
             inspector.Children.Insert(0,Small("Изменить текст",()=>EditNote(part)));
-        if(part.kind=="Таймер")Range("Минуты",Duration(part),1,180,n=>part.source=n.ToString());
+        if(part.kind=="Таймер")Range("Минуты",Duration(part),1,180,n=>{
+            part.source=n.ToString();
+            var timer=instances.FirstOrDefault(instance=>instance.id==id);
+            if(timer!=null && timer.body.Children.Count>0)((TextBlock)timer.body.Children[0]).Text=TimeSpan.FromMinutes(n).ToString();
+        });
         if(part.kind=="Часы") inspector.Children.Insert(0,Small("UTC",()=>Edit(()=>part.source=part.source=="UTC"?"":"UTC"),part.source=="UTC"?"\uE73E":"\uE711"));
         ConfigureService(id,part);
+        inspector.Children.Add(Small("Показывать название",()=>Edit(()=>part.label=!part.label),part.label?"\uE73E":"\uE711"));
         PaintButton("Цвет текста",part.color,hex=>{
             part.color=hex;
             if(floating.ContainsKey(id))SetInk(floating[id],B(hex));
@@ -199,7 +214,9 @@ partial class Shell
                 }
                 break;
             case "Таймер":case "Секундомер":
-                var watch=new System.Diagnostics.Stopwatch();
+                System.Diagnostics.Stopwatch watch;
+                if(editing)watch=new System.Diagnostics.Stopwatch();
+                else if(!watches.TryGetValue(item.id,out watch))watches[item.id]=watch=new System.Diagnostics.Stopwatch();
                 var clock=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(250)};
                 item.stop+=clock.Stop;
                 Action display=()=>{
@@ -208,6 +225,7 @@ partial class Shell
                     face.Text=elapsed.ToString(@"hh\:mm\:ss");
                 };
                 clock.Tick+=(o,e)=>display();
+                if(watch.IsRunning)clock.Start();
                 display();
                 body.Children.Add(face);
                 body.Children.Add(Small("Старт / пауза",()=>{if(watch.IsRunning){watch.Stop();clock.Stop();}else{watch.Start();clock.Start();}}));

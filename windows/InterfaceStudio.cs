@@ -22,7 +22,8 @@ class Part
     public string kind = "", color = "", fill = "", dock = "", group = "", source = "", text = "";
     public double x = -1, y = -1;
     public int width, height, size = 100, alpha = 100, padding, margin, radius = 6, shadow, layer, rank, edge;
-    public bool hidden, locked, hover = true, press = true;
+    public bool hidden, locked, hover = true, press = true, label=true;
+    public int font=100;
 }
 partial class Shell
 {
@@ -82,7 +83,7 @@ partial class Shell
     void Record(string before)
     {
         if (before == Snapshot()) return;
-        if (undo.Count >= 48) undo.RemoveAt(0);
+        while (undo.Count >= 48 || undo.Count>1 && undo.Sum(x=>x.Length)>2000000) undo.RemoveAt(0);
         undo.Add(before);
         redo.Clear();
     }
@@ -93,6 +94,7 @@ partial class Shell
         Record(old);
         RefreshDesign();
         if (refresh) Inspect(selectedPart);
+        if(studio!=null)studio.Background=Paint("surface",light ? "#FAFAFA" : "#232326");
     }
     void Restore(string state)
     {
@@ -159,7 +161,8 @@ partial class Shell
         body.Children.Add(properties);
         studio = Box(body,8,Paint("surface",light ? "#FAFAFA" : "#232326"));
         studio.HorizontalAlignment=H.Right;
-        studio.Margin=new Thickness(4,44,6,6);
+        studio.Margin=new Thickness(4,5,6,6);
+        System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(studio,true);
         outline = new Border { HorizontalAlignment=H.Left,VerticalAlignment=V.Top,BorderBrush=accent,
             BorderThickness=M(1.5),IsHitTestVisible=false, Visibility=Visibility.Collapsed };
         rootGrid.Children.Add(outline);
@@ -174,7 +177,7 @@ partial class Shell
     void FitStudio()
     {
         if (!editing) return;
-        studio.Width = Math.Min(370, Math.Max(290, ActualWidth * .4));
+        studio.Width = Math.Min(370, Math.Max(290, ActualWidth-230));
         frame.Margin = new Thickness(0,0,pinnedStudio && ActualWidth >= 940 ? studio.Width+10 : 0,0);
     }
     void ResetDesign()
@@ -242,6 +245,8 @@ partial class Shell
     {
         if(!editing) return;
         var previous=selectedPart;
+        var focused=Keyboard.FocusedElement as FrameworkElement;
+        string focusName=focused==null || !inspector.IsAncestorOf(focused) ? "" : AutomationProperties.GetName(focused);
         double offset=previous==id ? properties.VerticalOffset : 0;
         selectedPart=id;
         inspector.Children.Clear();
@@ -249,8 +254,21 @@ partial class Shell
         if(id=="library") Library();
         else if(id=="workspace") Overview();
         else PartSettings(id);
+        if(previous==id && !String.IsNullOrEmpty(focusName)){
+            var match=FocusTarget(inspector,focusName);
+            if(match!=null)match.Focus();
+        }
         properties.ScrollToVerticalOffset(offset);
         DrawOutline(id);
+    }
+    FrameworkElement FocusTarget(FrameworkElement node,string name)
+    {
+        if(node.Focusable && AutomationProperties.GetName(node)==name)return node;
+        foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<FrameworkElement>()){
+            var match=FocusTarget(child,name);
+            if(match!=null)return match;
+        }
+        return null;
     }
     void Overview()
     {
@@ -292,7 +310,8 @@ partial class Shell
     {
         var row=new DockPanel { Margin=new Thickness(0,5,0,5) };
         var caption=T(title,13);
-        caption.Width=132;
+        caption.Width=146;
+        caption.TextWrapping=TextWrapping.Wrap;
         Put(row,caption);
         var number=T(value.ToString(),12,muted);
         number.Width=35;
@@ -326,6 +345,13 @@ partial class Shell
     void PartSettings(string id)
     {
         var part=Spec(id);
+        if(Shape.widgets.Contains(id)){
+            var flag=typeof(Layout).GetField(id);
+            if(!(bool)flag.GetValue(Shape)){
+                inspector.Children.Add(Small("Показать",()=>Edit(()=>{flag.SetValue(Shape,true);part.hidden=false;})));
+                return;
+            }
+        }
         if(OptionalPart(id)) inspector.Children.Add(Small(part.hidden?"Показать":"Скрыть элемент",()=>Edit(()=>part.hidden=!part.hidden)));
         inspector.Children.Add(Small(part.locked?"Разблокировать":"Закрепить",()=>Edit(()=>part.locked=!part.locked)));
         FrameworkElement target;
@@ -336,9 +362,16 @@ partial class Shell
             if(id=="top") Range("Высота",(int)HeaderHeight,36,72,v=>{design.headerHeight=v;target.Height=v;});
             if(id=="tabs") Range("Ширина вкладок",design.tabWidth,100,340,v=>{design.tabWidth=v;RefreshTabs();});
             Range("Тень",part.shadow,0,24,v=>{part.shadow=v;ApplyShadow(target,part);});
+            if(CanFloat(id) || id=="address" || id=="tabs")
+                Range("Размер текста",part.font,65,155,v=>{part.font=v;ScaleWords(target,v);});
+            if(id=="tiles") Range("Общий размер",Shape.tile,60,140,v=>{Shape.tile=v;homeKey=null;Home();});
             if(target is Button)
             {
                 var button=(Button)target;
+                Range("Скругление",part.radius,0,20,v=>{part.radius=v;button.Resources["Round"]=new CornerRadius(v);});
+                Range("Рамка",part.edge,0,4,v=>{part.edge=v;button.BorderBrush=line;button.BorderThickness=M(v);});
+                inspector.Children.Add(Small("Подсветка при наведении",()=>Edit(()=>part.hover=!part.hover),part.hover?"\uE73E":"\uE711"));
+                inspector.Children.Add(Small("Эффект нажатия",()=>Edit(()=>part.press=!part.press),part.press?"\uE73E":"\uE711"));
                 Range("Отступ",part.margin,0,12,v=>{part.margin=v;button.Margin=M(v);});
                 Range("Внутренний отступ",part.padding,0,10,v=>{part.padding=v;button.Padding=M(v);});
                 Range("Размер значков · %",part.size,70,160,v=>{part.size=v;StyleIcon(button,part);});
@@ -352,6 +385,7 @@ partial class Shell
             if(id=="rail") design.sideWidth=0;
             if(id=="top") design.headerHeight=0;
             if(id=="tabs") design.tabWidth=216;
+            if(id=="tiles")Shape.tile=86;
             var defaults=part.kind==""?new Part():WidgetDefaults(part.kind);
             defaults.source=part.source;defaults.text=part.text;design.parts[id]=defaults;
         })));
@@ -376,9 +410,30 @@ partial class Shell
         if (icon.GetValue(BaseSize)!=null) icon.FontSize=(double)icon.GetValue(BaseSize)*Shape.icons*part.size/10000.0;
         if(!String.IsNullOrEmpty(part.color)) icon.Foreground=B(part.color);
     }
+    static readonly DependencyProperty WordSize=DependencyProperty.RegisterAttached("WordSize",typeof(object),typeof(Shell));
+    void ScaleWords(DependencyObject node,int size)
+    {
+        if(node is Microsoft.Web.WebView2.Wpf.WebView2)return;
+        var text=node as TextBlock;
+        var field=node as TextBox;
+        if(text!=null && text.FontFamily!=Symbols || field!=null){
+            if(node.GetValue(WordSize)==null)node.SetValue(WordSize,text!=null?text.FontSize:field.FontSize);
+            double font=(double)node.GetValue(WordSize)*size/100.0;
+            if(field!=null)field.FontSize=font;else text.FontSize=font;
+            return;
+        }
+        for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)ScaleWords(VisualTreeHelper.GetChild(node,i),size);
+    }
+    void ApplyWords(string id,FrameworkElement element)
+    {
+        Part part;
+        if(design.parts.TryGetValue(id,out part) && part.font!=100)
+            Dispatcher.BeginInvoke(new Action(()=>{if(element.IsLoaded)ScaleWords(element,part.font);}),DispatcherPriority.Loaded);
+    }
     void StylePart(string id, FrameworkElement element)
     {
         Register(id,element);
+        ApplyWords(id,element);
         Part part;
         if(!design.parts.TryGetValue(id,out part)) return;
         if(part.hidden && OptionalPart(id)) element.Visibility=Visibility.Collapsed;
@@ -389,18 +444,33 @@ partial class Shell
         if(part.margin!=0)button.Margin=M(part.margin);
         if(part.padding!=0)button.Padding=M(part.padding);
         if(!String.IsNullOrEmpty(part.fill))button.Background=B(part.fill);
+        button.Resources["Round"]=new CornerRadius(part.radius);
+        if(!part.hover)button.Resources["Hover"]=Brushes.Transparent;
+        if(!part.press)button.Resources["Press"]=Brushes.Transparent;
+        if(part.edge!=0){button.BorderThickness=M(part.edge);button.BorderBrush=line;}
         StyleIcon(button,part);
+    }
+    List<object> StudioMenu(string id)
+    {
+        Action open=()=>BeginStudio(id);
+        var entries=new List<object>{"Настроить элемент",open,"Переместить элемент",open,"Изменить размер",open};
+        if(OptionalPart(id))entries.AddRange(new object[]{"Скрыть элемент",(Action)(()=>{BeginStudio(id);Edit(()=>Spec(id).hidden=true);})});
+        entries.AddRange(new object[]{"Настроить весь интерфейс",(Action)StartEditor});
+        return entries;
     }
     void InstallStudio()
     {
         frame.PreviewMouseRightButtonUp+=(o,e)=>{
             string id=HitId(e.OriginalSource as DependencyObject);
             if(id=="workspace" || editing || e.OriginalSource is TextBox) return;
+            var node=e.OriginalSource as DependencyObject;
+            while(node is Visual && node!=frame){
+                var child=node as FrameworkElement;
+                if(child is TextBox || child!=null && child.ContextMenu!=null && child!=homeBase)return;
+                node=VisualTreeHelper.GetParent(node);
+            }
             e.Handled=true;
-            Action open=()=>BeginStudio(id);
-            var entries=new List<object>{"Настроить элемент",open,"Переместить элемент",open,"Изменить размер",open};
-            if(OptionalPart(id))entries.AddRange(new object[]{"Скрыть элемент",(Action)(()=>{BeginStudio(id);Edit(()=>Spec(id).hidden=true);})});
-            entries.AddRange(new object[]{"Настроить весь интерфейс",(Action)StartEditor});
+            var entries=StudioMenu(id);
             DropMenu(frame,entries.ToArray(),false);
         };
         frame.PreviewMouseLeftButtonDown+=(o,e)=>{

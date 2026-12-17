@@ -272,7 +272,10 @@ partial class Shell : Window
         el.ContextMenuOpening += (o, e) =>
         {
             e.Handled = true;
-            DropMenu(el, items(), false);
+            var menu=items();
+            var id=HitId(el);
+            if(id!="workspace" && !editing)menu=menu.Concat(new object[]{null,null}).Concat(StudioMenu(id)).ToArray();
+            DropMenu(el, menu, false);
         };
     }
     void DropMenu(FrameworkElement el, object[] list, bool below)
@@ -681,6 +684,7 @@ partial class Shell : Window
                   Own("surface", light ? "#F3F4FC" : "#303033").Substring(1));
         Background = panel;
         Foreground = fg;
+        rootGrid.Background=panel;
         frame.Background = panel;
         home.Background = panel;
         var shared = Application.Current.Resources;
@@ -690,6 +694,7 @@ partial class Shell : Window
         shared["Accent"] = accent;
         shared["Thumb"] = B(light ? "#669B96B8" : "#66807BA6");
         shared["Round"] = new CornerRadius(6 * Shape.radius / 14.0);
+        shared["Press"]=B("#378C8881");
         shared["Hover"] = new SolidColorBrush(Color.FromArgb(46, ((SolidColorBrush)accent).Color.R,
                                                              ((SolidColorBrush)accent).Color.G, ((SolidColorBrush)accent).Color.B));
     }
@@ -825,7 +830,7 @@ partial class Shell : Window
             {
                 if (welcome != null || wallpaper != null) DropHome();
                 home.Background = panel;
-                if (!retainingPanel) Panel();
+                Panel();
             }
             else
             {

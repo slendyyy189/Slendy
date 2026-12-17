@@ -40,7 +40,7 @@ partial class Shell
         case "rail": return L("Боковая панель");
         default:
             var section = Sections.FirstOrDefault(x => x[4] == id);
-            return section != null && editorGroup == "sections" ? L(section[3]) : (string)commandButtons[id].ToolTip;
+            return section != null && editorGroup == "sections" ? L(section[3]) : commandButtons.ContainsKey(id)?(string)commandButtons[id].ToolTip:KeyText(id);
         }
     }
 

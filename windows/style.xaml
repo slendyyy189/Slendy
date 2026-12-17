@@ -6,7 +6,7 @@
 <ControlTemplate.Triggers>
 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="glow" Property="Opacity" Value="1"/></Trigger>
 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="overlay" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="overlay" Property="BorderThickness" Value="1"/></Trigger>
-<Trigger Property="IsPressed" Value="True"><Setter TargetName="overlay" Property="Background" Value="#378C8881"/></Trigger>
+<Trigger Property="IsPressed" Value="True"><Setter TargetName="overlay" Property="Background" Value="{DynamicResource Press}"/></Trigger>
 </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style><Style TargetType="Slider"><Setter Property="Height" Value="25"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
 <Grid><Border Height="3" Background="#557C7990" CornerRadius="3"/><Track x:Name="PART_Track">

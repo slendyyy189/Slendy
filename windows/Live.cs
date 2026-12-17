@@ -6,7 +6,6 @@ using System.Windows.Threading;
 
 partial class Shell
 {
-    bool retainingPanel;
     Layout previewLayout;
     Action flushSlider;
     void PreviewBlur(UIElement image, double radius)
@@ -33,9 +32,10 @@ partial class Shell
             {
                 if (previewLayout == null) previewLayout = json.Deserialize<Layout>(json.Serialize(s.layout));
                 typeof(Layout).GetField(key).SetValue(previewLayout, n);
-                retainingPanel = true;
-                try { Render(); }
-                finally { retainingPanel = false; }
+                if(key=="icons")ScaleIcons(frame);
+                else if(key=="scale"){Scaled(toolbarHost);Scaled(sideHost);if(targets.ContainsKey("top"))Scaled(targets["top"]);RefreshTabs();}
+                else if(key=="radius")Application.Current.Resources["Round"]=new CornerRadius(n*6.0/14);
+                else if(key=="tile" && welcome!=null){homeKey=null;Home();}
             }
             else
             {

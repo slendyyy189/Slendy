@@ -70,7 +70,9 @@ partial class Shell
         else wallpaper.Stretch=stretch;
         media.Opacity=(s.brightness*.01)*(design.opacity*.01)*(light ? .44 : 1);
         media.RenderTransformOrigin=new Point(design.horizontal*.01,design.vertical*.01);
-        media.RenderTransform=new ScaleTransform(design.zoom*.01,design.zoom*.01);
+        var scale=media.RenderTransform as ScaleTransform;
+        if(scale==null || scale.IsFrozen)media.RenderTransform=scale=new ScaleTransform();
+        scale.ScaleX=scale.ScaleY=design.zoom*.01;
         PreviewBlur(media,design.blur>0?design.blur:s.blur);
         var source=wallpaper==null?null:wallpaper.Source as BitmapSource;
         if(design.saturation<100 && source!=null && gif==null && s.mode!=2 && !Gaming)
@@ -88,6 +90,11 @@ partial class Shell
             monochrome.Effect=media.Effect;
         }
         else if(monochrome!=null){homeBase.Children.Remove(monochrome);monochrome=null;}
+        if(design.lightness==100 && design.shade==0){
+            if(shading!=null)homeBase.Children.Remove(shading);
+            shading=null;
+            return;
+        }
         if(shading==null)shading=new Border {IsHitTestVisible=false};
         if(shading.Parent!=null)homeBase.Children.Remove(shading);
         shading.Background=design.lightness>100?Brushes.White:Brushes.Black;

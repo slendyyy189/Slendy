@@ -32,9 +32,10 @@ partial class Shell
             var p=pair.Value;
             if(p==null || p.kind==null || p.group==null || p.group.Length>256 || p.source==null || p.text==null ||
                 !ColorValue(p.color) || !ColorValue(p.fill) || p.dock!="" && !zones.Contains(p.dock) ||
-                !Between(p.width,0,16384) || !Between(p.height,0,16384) || !Between(p.size,70,160) || !Between(p.alpha,20,100) ||
+                !Between(p.width,0,16384) || !Between(p.height,0,16384) || !Between(p.font,65,155) || !Between(p.size,70,160) || !Between(p.alpha,20,100) ||
                 !Between(p.x,-1,1) || !Between(p.y,-1,1) || !Between(p.padding,0,24) || !Between(p.margin,0,12) ||
                 !Between(p.radius,0,24) || !Between(p.shadow,0,24) || !Between(p.edge,0,6) || !Between(p.layer,0,30))return false;
+            if(p.dock!="" && (pair.Key=="address" || pair.Key=="rail" || pair.Key=="top" && p.dock!="south"))return false;
             if(p.kind==""){
                 if(!Shape.commands.Concat(Shape.address).Concat(Shape.header).Concat(Shape.widgets)
                     .Concat(new[]{"top","tools","tabs","resources","newTab","workspace"}).Contains(pair.Key))return false;
@@ -61,6 +62,7 @@ partial class Shell
         var d=json.Deserialize<Design>(layout.custom);
         if(!ValidDesign(d))throw new InvalidDataException();
         if(d.theme<0)d.theme=s.theme;
+        if(d.background=="" && s.wallpaper!=null)d.background=s.preferences.minimal?"off":s.wallpaper;
         if(!local)Portable(d);
         layout.custom=json.Serialize(d);
         string raw=Raw(window,"validateLayout",0,json.Serialize(layout),"","");
