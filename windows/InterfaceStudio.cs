@@ -99,7 +99,7 @@ partial class Shell
         previewLayout = json.Deserialize<Layout>(state);
         design = ParseDesign(previewLayout.custom);
         RefreshDesign();
-        Inspect(selectedPart);
+        Inspect(selectedPart.Length==33 && !design.parts.ContainsKey(selectedPart)?"library":selectedPart);
     }
     void StepHistory(bool forward)
     {
@@ -351,7 +351,8 @@ partial class Shell
             if(id=="rail") design.sideWidth=0;
             if(id=="top") design.headerHeight=0;
             if(id=="tabs") design.tabWidth=216;
-            design.parts[id]=new Part {kind=part.kind,source=part.source,text=part.text};
+            var defaults=part.kind==""?new Part():WidgetDefaults(part.kind);
+            defaults.source=part.source;defaults.text=part.text;design.parts[id]=defaults;
         })));
     }
     void PaintButton(string title,string current,Action<string> apply)

@@ -653,7 +653,7 @@ partial class Shell
         Wallpaper();
         HomeMenuReady();
         var l = Shape;
-        var key = String.Join("|", s.tiles.Select(t => t.title + "\n" + t.url)) + s.opacity + locale +
+        var key = String.Join("|", s.tiles.Select(t => t.title + "\n" + t.url)) + s.opacity + locale + s.mode + Gaming +
                   String.Join(",", l.widgets) + String.Join(",", l.alignments) + String.Join(",", l.clock, l.logo, l.search, l.tiles, l.tile, l.scale, l.icons, l.radius);
         if (welcome == null || key != homeKey)
         {

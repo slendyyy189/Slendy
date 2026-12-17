@@ -538,8 +538,11 @@ partial class Shell : Window
             if (window == 0)
                 TidyIcons(8000);
         };
+        board.IsVisibleChanged+=(o,e)=>SyncWidgets();
+        Closed+=(o,e)=>SuspendWidgets();
         StateChanged += (o, e) =>
         {
+            SyncWidgets();
             SyncMovie();
             rootGrid.Margin = M(WindowState == WindowState.Maximized ? 0 : 1);
             if (gif != null)
