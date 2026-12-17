@@ -11,6 +11,8 @@ using System.Windows.Threading;
 
 partial class Shell
 {
+    // Retain serialized parts while the optional widget library is paused.
+    static bool WidgetsEnabled { get { return false; } }
     static readonly string[][] catalog = {
         new[]{"Системные","Часы","Дата","Календарь","Таймер","Секундомер","Заметки","Список задач","CPU","RAM","Сеть","Быстрые настройки"},
         new[]{"Интернет","Погода","Новости RSS","Быстрые ссылки","Закладки","История","Загрузки","Курсы валют","Веб-панель"},
@@ -65,6 +67,7 @@ partial class Shell
     }
     partial void AddWidgets()
     {
+        if(!WidgetsEnabled)return;
         if(!editing)foreach(var key in watches.Keys.Where(id=>!design.parts.ContainsKey(id)).ToArray())watches.Remove(key);
         foreach(var pair in design.parts.Where(p=>p.Value.kind!="" && !p.Value.hidden).ToList())
         {
@@ -96,6 +99,7 @@ partial class Shell
     }
     string AddInstance(string kind)
     {
+        if(!WidgetsEnabled)return "";
         if(design.parts.Count>=90){Tell("Слишком много компонентов");return "";}
         string id="w"+Guid.NewGuid().ToString("N");
         Edit(()=>design.parts[id]=WidgetDefaults(kind),false);

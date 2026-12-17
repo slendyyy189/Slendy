@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId=SlendyDesktopPreview
 AppName=Slendy
-AppVersion=0.6.2
-VersionInfoVersion=0.6.2.0
+AppVersion=0.6.3
+VersionInfoVersion=0.6.3.0
 CloseApplications=yes
 RestartApplications=no
 ChangesAssociations=yes
@@ -46,23 +46,45 @@ Name: "{userdesktop}\Slendy"; Filename: "{app}\Slendy.exe"; Tasks: desktopicon
 ; The list of browsers is written by the program itself, the same way as from its settings.
 Filename: "{app}\Slendy.exe"; Parameters: "--register"; Flags: runhidden; Tasks: browser
 Filename: "{app}\Slendy.exe"; Description: "{cm:LaunchProgram,Slendy}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Slendy.exe"; Parameters: "--profile={code:UpdateProfile}"; Flags: nowait; Check: IsUpdate
 [UninstallRun]
 Filename: "{app}\Slendy.exe"; Parameters: "--unregister"; Flags: runhidden; RunOnceId: "SlendyBrowser"
 
 [Code]
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function UpdateProfile(Param: String): String;
+var
+  I: Integer;
+begin
+  Result := ExpandConstant('{param:SLENDYUPDATE|}');
+  if Length(Result) > 32 then Result := '';
+  for I := 1 to Length(Result) do
+    if not (((Result[I] >= '0') and (Result[I] <= '9')) or
+            ((Result[I] >= 'A') and (Result[I] <= 'Z')) or
+            ((Result[I] >= 'a') and (Result[I] <= 'z')) or
+            (Ord(Result[I]) > 127)) then begin
+      Result := '';
+      Exit;
+    end;
+end;
+
+function IsUpdate: Boolean;
+begin
+  Result := WizardSilent and (UpdateProfile('') <> '');
+end;
+
+function BackupProfile(Profile: String): String;
 var
   Source, Backup: String;
   Code: Integer;
 begin
   Result := '';
-  Source := ExpandConstant('{localappdata}\Slendy\Profiles\Main');
+  Source := ExpandConstant('{localappdata}\Slendy\Profiles\') + Profile;
   if not DirExists(Source) then Exit;
-  if CheckForMutexes('Local\Slendy-MAIN') then begin
+  if CheckForMutexes('Local\Slendy-' + Uppercase(Profile)) then begin
     Result := CustomMessage('CloseMain');
     Exit;
   end;
-  Backup := ExpandConstant('{localappdata}\Slendy\Backups\Main-before-{#SetupSetting("AppVersion")}-')
+  Backup := ExpandConstant('{localappdata}\Slendy\Backups\') + Profile + '-before-{#SetupSetting("AppVersion")}-'
     + GetDateTimeString('yyyymmdd-hhnnsszzz', '-', ':');
   if DirExists(Backup) or not Exec(ExpandConstant('{sys}\robocopy.exe'),
     '"' + Source + '" "' + Backup + '" /E /XJ /COPY:DAT /DCOPY:T /R:1 /W:1',
@@ -72,6 +94,27 @@ begin
   end;
   if (Code <> 0) and (Code <> 1) then
     Result := CustomMessage('BackupFailed') + ' ' + Backup
-  else if CheckForMutexes('Local\Slendy-MAIN') then
+  else if CheckForMutexes('Local\Slendy-' + Uppercase(Profile)) then
     Result := CustomMessage('CloseMain');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I: Integer;
+  Profile: String;
+begin
+  Profile := UpdateProfile('');
+  if IsUpdate then begin
+    for I := 1 to 200 do begin
+      if not CheckForMutexes('Local\Slendy-' + Uppercase(Profile)) then Break;
+      Sleep(100);
+    end;
+    if CheckForMutexes('Local\Slendy-' + Uppercase(Profile)) then begin
+      Result := CustomMessage('CloseMain');
+      Exit;
+    end;
+  end;
+  Result := BackupProfile('Main');
+  if (Result = '') and IsUpdate and (Uppercase(Profile) <> 'MAIN') then
+    Result := BackupProfile(Profile);
 end;

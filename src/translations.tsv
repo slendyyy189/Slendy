@@ -600,3 +600,12 @@ Chrome Web Store, подпись проверена|Chrome Web Store, signature 
 Проверьте игрока и игру|Check player and game|Spieler und Spiel prüfen
 Слишком много запросов|Too many requests|Zu viele Anfragen
 Данные матчей недоступны|Match data unavailable|Spieldaten nicht verfügbar
+Обновить браузер|Update browser|Browser aktualisieren
+Доступно обновление Slendy|Slendy update available|Slendy-Update verfügbar
+Скачать сейчас|Download now|Jetzt herunterladen
+Позже|Later|Später
+После проверки файла Slendy сохранит сессию, установит обновление и откроется снова.|After verifying the file, Slendy will save the session, update and reopen.|Nach der Dateiprüfung speichert Slendy die Sitzung, installiert das Update und startet neu.
+Будет установлена версия для Windows. Распакованная копия останется без изменений.|The Windows version will be installed. The extracted copy will stay unchanged.|Die Windows-Version wird installiert. Die entpackte Kopie bleibt unverändert.
+Загрузка обновления|Downloading update|Update wird heruntergeladen
+Проверка обновлений|Checking for updates|Suche nach Updates
+Завершите загрузки и редактирование, закройте другие окна Slendy и повторите проверку.|Finish downloads and editing, close other Slendy windows and check again.|Beenden Sie Downloads und Bearbeitung, schließen Sie weitere Slendy-Fenster und prüfen Sie erneut.

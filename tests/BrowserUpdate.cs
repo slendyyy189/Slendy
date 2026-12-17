@@ -17,6 +17,15 @@ class BrowserUpdateTests
             var result = compare.Invoke(null, new object[] { json, new Version("0.6.2.0") });
             if (Convert.ToString(result) != (tag == "v0.6.10" ? "0.6.10" : "")) throw new Exception(tag);
         }
+        string options=(string)type.GetMethod("Arguments",flags).Invoke(null,new object[]{"QAStudio123"});
+        if(!options.Contains("/SILENT ") || !options.Contains("/NORESTART ") ||
+           !options.Contains("/NOCLOSEAPPLICATIONS ") || !options.EndsWith("/SLENDYUPDATE=QAStudio123"))
+            throw new Exception("Unsafe unattended options");
+        foreach(var json in new[]{@"{""tag_name"":""v9.0.0"",""draft"":true,""prerelease"":false}",
+            @"{""tag_name"":""v9.0.0"",""draft"":false,""prerelease"":true}"}){
+            try{compare.Invoke(null,new object[]{json,new Version("0.6.3")});throw new Exception("Unstable update");}
+            catch(TargetInvocationException ex){if(!(ex.InnerException is InvalidDataException))throw;}
+        }
         const string line = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD  Slendy-Setup.exe";
         foreach (var manifest in new[] { line, line + "x", "0" + line.Substring(1), line + "\r\n" + line })
         using (var stream = new MemoryStream(new byte[] { 97, 98, 99 }))

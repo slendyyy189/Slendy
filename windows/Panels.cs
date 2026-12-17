@@ -406,7 +406,7 @@ partial class Shell
             case "import": p.Children.Add(Item("\uE8B5", "Перенос данных", "", () => Open("import"), 30)); break;
             case "notes": MenuNotes(p); break;
             case "update":
-                if (!incog) p.Children.Add(Item("\uE895", "Обновление Slendy", availableUpdate == null ? "" : availableUpdate.ToString(), () => CheckBrowserUpdate(true), 30));
+                if (!incog) p.Children.Add(Item("\uE895", "Обновить браузер", availableUpdate == null ? "" : availableUpdate.ToString(), () => CheckBrowserUpdate(true), 30));
                 break;
             }
         }
@@ -1462,6 +1462,7 @@ partial class Shell
             BrowsingOptions(body);
             Narrow(body, panelQuery.Trim());
         };
+        if(!incog)p.Children.Add(Small("Обновить браузер",()=>CheckBrowserUpdate(true),"\uE895"));
         Filter(p, show);
         show();
         p.Children.Add(body);

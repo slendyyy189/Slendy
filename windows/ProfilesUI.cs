@@ -77,6 +77,10 @@ partial class Shell
         var d=json.Deserialize<Design>(layout.custom);
         if(!ValidDesign(d))throw new InvalidDataException();
         if(!local)Portable(d);
+        if(!WidgetsEnabled){
+            foreach(var pair in design.parts.Where(p=>p.Value.kind!=""))d.parts[pair.Key]=pair.Value;
+            if(d.parts.Count>100)throw new InvalidDataException();
+        }
         Edit(()=>{previewLayout=layout;design=d;selectedPart="workspace";});
     }
     static void AtomicProfile(string file,string raw)

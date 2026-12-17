@@ -183,7 +183,9 @@ partial class Shell
     void ResetDesign()
     {
         previewLayout = json.Deserialize<Layout>(Call("defaultLayout"));
-        design = new Design();
+        var reset=new Design();
+        if(!WidgetsEnabled)foreach(var entry in design.parts.Where(p=>p.Value.kind!=""))reset.parts.Add(entry.Key,entry.Value);
+        design=reset;
         selectedPart="workspace";
     }
     void SaveStudio()
@@ -287,8 +289,8 @@ partial class Shell
     partial void ExtraPart(string id, Part part);
     void Library()
     {
-        ExtraLibrary();
-        foreach (var key in Shape.widgets.Concat(Shape.commands).Concat(Shape.address).Concat(design.parts.Keys).Distinct())
+        if(WidgetsEnabled)ExtraLibrary();
+        foreach (var key in Shape.widgets.Concat(Shape.commands).Concat(Shape.address).Concat(design.parts.Where(p=>WidgetsEnabled || p.Value.kind=="").Select(p=>p.Key)).Distinct())
         {
             var id=key;
             inspector.Children.Add(Small(ComponentName(id),()=>Inspect(id)));

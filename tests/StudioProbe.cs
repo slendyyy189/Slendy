@@ -37,7 +37,7 @@ partial class Shell {
  var img=new RenderTargetBitmap((int)ActualWidth,(int)ActualHeight,96,96,PixelFormats.Pbgra32);
  img.Render(rootGrid);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(img));using(var stream=File.Create(Path.Combine(qa,file+".png")))encoder.Save(stream);}
  async Task CheckStudio(int phase){
- if(phase==99){Check(Spec("menu").dock=="north" && docks["north"].IsAncestorOf(menuButton),"restart retained dock");return;}
+ if(phase==99){if(!WidgetsEnabled)Check(design.parts.Values.Any(p=>p.text=="hidden-test") && instances.Count==0,"hidden data retained after restart");Check(Spec("menu").dock=="north" && docks["north"].IsAncestorOf(menuButton),"restart retained dock");return;}
  Show("layout");await Task.Delay(320);panelView.ScrollToVerticalOffset(92);UpdateLayout();
  var slider=Desc<Slider>(panelBox).First(x=>x.Maximum==160);
  var old=panelView.VerticalOffset;
@@ -87,6 +87,28 @@ partial class Shell {
  Check(wallpaper!=null && wallpaper.Source!=null && wallpaper.Tag.ToString().Contains("polar.jpg"),"local wallpaper");
  design.saturation=35;design.blur=8;TintWall();Check(monochrome!=null && wallpaper.Effect!=null,"image effects");
  s.mode=2;TintWall();Check(monochrome==null && wallpaper.Effect==null,"ultra lite");s.mode=1;StopEditor();
+ if(!WidgetsEnabled){
+   var prompt=Dispatcher.BeginInvoke(new Action(()=>{
+     var dialog=OwnedWindows.OfType<Window>().First();
+     var buttons=Desc<Button>(dialog).ToList();
+     var later=buttons.FirstOrDefault(b=>Convert.ToString(b.Content)==L("Позже"));
+     if(later==null){dialog.DialogResult=false;return;}
+     Check(buttons.Any(b=>Convert.ToString(b.Content)==L("Скачать сейчас")),"update actions");
+     later.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   }),DispatcherPriority.ApplicationIdle);
+   Check(!OfferUpdate(new Version("0.6.4")),"postpone update");
+   await prompt.Task;
+   StartEditor();
+   string oldWidget="w"+Guid.NewGuid().ToString("N");
+   Edit(()=>design.parts[oldWidget]=new Part{kind="Заметки",text="hidden-test",width=240,height=110,x=.2,y=.3});
+   Inspect("library");await Task.Delay(150);
+   Check(!floating.ContainsKey(oldWidget) && instances.Count==0 && !Desc<TextBox>(inspector).Any() &&
+         !Desc<Button>(inspector).Any(b=>AutomationProperties.GetName(b)==L("Заметки")),"widget library and saved widgets paused");
+   Check(targets.ContainsKey("search") && targets.ContainsKey("tiles"),"home controls retained");
+   Edit(ResetDesign);Check(Spec(oldWidget).text=="hidden-test","reset retains paused data");
+   var layoutFile=ProfileData(true);ReadProfile(layoutFile,false);
+   Check(Spec(oldWidget).text=="hidden-test","portable import retains paused data");
+ }else{
  StartEditor();Inspect("library");
  string w1=AddInstance("Заметки"),w2=AddInstance("Заметки");
  Edit(()=>Spec(w1).text="one");
@@ -182,6 +204,7 @@ partial class Shell {
  StepHistory(false);StepHistory(false);Check(!design.parts.ContainsKey(card),"multiple undo");
  StepHistory(true);Check(design.parts.ContainsKey(card),"redo profile");
  foreach(var lang in new[]{"en","de","ru"}){s.lang=lang;LoadTranslations();Inspect("library");Check(L("Погода")==(lang=="en"?"Weather":lang=="de"?"Wetter":"Погода"),"catalog "+lang);}
+ }
  Edit(ResetDesign);SetDock("menu","north",0);SaveStudio();
  await Task.Delay(1300);
  ContextMenu menu=null;

@@ -30,7 +30,7 @@ partial class Shell
         case "maximize": return L("Развернуть");
         case "close": return L("Закрыть");
         case "notes": return L("Заметки");
-        case "update": return L("Обновление Slendy");
+        case "update": return L("Обновить браузер");
         case "zoom": return L("Масштаб");
         case "clock": return L("Часы");
         case "logo": return L("Логотип");
