@@ -194,7 +194,7 @@ partial class Shell
             view.ScrollToVerticalOffset(offset);
         if (!again)
             Rise(view, 16, 260);
-        Scaled(border);
+        if (!settings) Scaled(border);
         if (writing != null && editors.ContainsKey(writing))
         {
             var field = editors[writing];
@@ -1434,14 +1434,7 @@ partial class Shell
                                   IsSnapToTickEnabled = true,
                                   IsMoveToPointEnabled = true };
         AutomationProperties.SetName(slider, L(label));
-        slider.ValueChanged += (o, e) => v.Text = ((int)slider.Value).ToString();
-        slider.PreviewMouseLeftButtonUp += (o, e) => Later(() => Act(key, (int)slider.Value));
-        slider.KeyUp += (o, e) =>
-        {
-            // Tab only moves the focus here, the value is the same.
-            if ((int)slider.Value != value)
-                Act(key, (int)slider.Value);
-        };
+        BindPreview(slider, v, key, false);
         row.Children.Add(slider);
         p.Children.Add(row);
     }

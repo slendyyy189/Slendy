@@ -805,7 +805,7 @@ partial class Shell : Window
             {
                 if (welcome != null || wallpaper != null) DropHome();
                 home.Background = panel;
-                Panel();
+                if (!retainingPanel) Panel();
             }
             else
             {

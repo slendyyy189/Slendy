@@ -29,7 +29,7 @@ partial class Shell
     Layout Shape
     {
         get {
-            return s.layout ?? new Layout();
+            return previewLayout ?? s.layout ?? new Layout();
         }
     }
     /// Size of the whole interface.
@@ -460,19 +460,7 @@ partial class Shell
                                   IsSnapToTickEnabled = true, TickFrequency = key == "radius" ? 1 : 5,
                                   IsMoveToPointEnabled = true };
         AutomationProperties.SetName(slider, L(label));
-        slider.ValueChanged += (o, e) => v.Text = ((int)slider.Value).ToString();
-        Action apply = () =>
-        {
-            Act("layout", (int)slider.Value, key);
-            if (editing)
-                AfterLayout(PlaceEditor);
-        };
-        slider.PreviewMouseLeftButtonUp += (o, e) => Later(apply);
-        slider.KeyUp += (o, e) =>
-        {
-            if (e.Key == Key.Left || e.Key == Key.Right)
-                apply();
-        };
+        BindPreview(slider, v, key, true);
         row.Children.Add(slider);
         p.Children.Add(row);
     }

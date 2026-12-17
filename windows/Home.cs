@@ -696,11 +696,12 @@ partial class Shell
         int width = s.mode == 2 ? 1080 : Math.Max(512, Math.Min(2560,
             (int)Math.Ceiling(Math.Max(1, ActualWidth - (s.side == 2 ? 0 : SideWidth)) * dpi / 128) * 128));
         int blur = s.mode == 2 || Gaming ? 0 : s.blur;
-        var key = file + "|" + width + "|" + blur;
+        var key = file + "|" + width;
         double opacity = s.brightness / 100.0 * (light ? .44 : 1);
         if (wallpaper != null && key.Equals(wallpaper.Tag))
         {
             wallpaper.Opacity = opacity;
+            PreviewBlur(wallpaper, s.blur);
             return;
         }
         var wall = new Image { Stretch = Stretch.UniformToFill, Opacity = opacity, Tag = key };
@@ -720,7 +721,8 @@ partial class Shell
                                              }
                                          });
             if (wallpaper == wall)
-                wall.Source = blur == 0 ? picture : Blurred(picture, blur * picture.PixelWidth / Math.Max(1, ActualWidth));
+                wall.Source = picture;
+            PreviewBlur(wall, s.blur);
         }
         catch (Exception)
         {
@@ -752,6 +754,7 @@ partial class Shell
         if (wallpaper != null && key.Equals(wallpaper.Tag))
         {
             wallpaper.Opacity = opacity;
+            PreviewBlur(wallpaper, s.blur);
             if (gif != null)
                 gif.Play(true);
             return;
