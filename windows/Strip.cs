@@ -43,7 +43,7 @@ partial class Shell
         stripRow = row;
         shown = 0;
         Register("tabs",row);
-        addTab = withAdd ? TopIcon("\uE710", "Новая вкладка · Ctrl+T", () => New()) : null;
+        addTab = withAdd && !Detached("newTab") ? TopIcon("\uE710", "Новая вкладка · Ctrl+T", () => New()) : null;
         if (addTab!=null) StylePart("newTab",addTab);
     }
     void RefreshTabs()

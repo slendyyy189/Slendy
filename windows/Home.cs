@@ -95,8 +95,8 @@ partial class Shell
         StylePart("address",box);
         foreach(var pair in commandButtons) StylePart(pair.Key,pair.Value);
         foreach(var pair in buttons) StylePart(pair.Key,(FrameworkElement)pair.Value);
-        var order = Shape.commands.TakeWhile(id => id != "rail").ToList();
-        if (s.side == 2 && !order.Contains("menu")) order.Add("menu");
+        var order = Shape.commands.TakeWhile(id => id != "rail").Where(id=>!Detached(id)).ToList();
+        if (s.side == 2 && !Detached("menu") && !order.Contains("menu")) order.Add("menu");
         int split = order.IndexOf("address");
         foreach (var id in order.Take(split)) Put(p, commandButtons[id]);
         foreach (var id in order.Skip(split + 1).Reverse()) Put(p, commandButtons[id], Dock.Right);
@@ -470,6 +470,7 @@ partial class Shell
         var a = new StackPanel();
         foreach (var id in Shape.commands.SkipWhile(key => key != "rail").Skip(1))
         {
+            if(Detached(id))continue;
             var original = commandButtons[id];
             if (original.Visibility != Visibility.Visible) continue;
             var glyph = ((TextBlock)original.Content).Text;
@@ -577,7 +578,7 @@ partial class Shell
             var box = Btn(info, () => Open("resources"), "Resource Center", double.NaN, 75);
             box.Background = glass;
             box.BorderBrush = line;
-            Put(p, box, Dock.Bottom);
+            if(!Detached("resources")) { StylePart("resources",box); Put(p, box, Dock.Bottom); }
         }
         p.Children.Add(new ScrollViewer { Content = a, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         return Box(
@@ -659,12 +660,16 @@ partial class Shell
             bool first = welcome == null;
             homeKey = key;
             homeBase.Children.Remove(welcome);
+            ClearBoard();
             welcome = Welcome();
             homeBase.Children.Add(welcome);
+            homeBase.Children.Add(board);
+            AddWidgets();
             if (first)
                 Rise(welcome, 18, 380);
         }
         welcome.Margin = new Thickness(18, 16, 18, 16);
+        board.Visibility = page == "" ? Visibility.Visible : Visibility.Collapsed;
         welcome.Visibility = page == "" ? Visibility.Visible : Visibility.Collapsed;
     }
     async void Wallpaper()
@@ -927,6 +932,12 @@ partial class Shell
                 var element = items[id];
                 int i = Array.IndexOf(new[] { "clock", "logo", "search", "tiles" }, id);
                 element.HorizontalAlignment = new[] { H.Left, H.Center, H.Right }[lay.alignments[i]];
+                Part custom;
+                if(design.parts.TryGetValue(id,out custom) && custom.x>=0 && !custom.hidden)
+                {
+                    Float(id,element);
+                    continue;
+                }
                 StylePart(id,element);
                 content.Children.Add(element);
             }

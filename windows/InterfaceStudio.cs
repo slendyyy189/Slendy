@@ -195,6 +195,7 @@ partial class Shell
     void StopEditor()
     {
         if (!editing) return;
+        AbortMove();
         editing=false;
         if (picker!=null) picker.IsOpen=false;
         rootGrid.Children.Remove(outline);
@@ -256,6 +257,8 @@ partial class Shell
         Range("Размер значков · %",Shape.icons,70,160,v=>{Shape.icons=v; ScaleIcons(frame);});
         Range("Скругление",Shape.radius,0,24,v=>{Shape.radius=v; Application.Current.Resources["Round"]=new CornerRadius(v*.43);});
         inspector.Children.Add(Small("Анимации",()=>Edit(()=>Shape.motion=!Shape.motion),Shape.motion?"\uE73E":"\uE711"));
+        Range("Сетка",design.step,1,32,v=>design.step=v);
+        inspector.Children.Add(Small("Направляющие",()=>Edit(()=>design.guides=!design.guides),design.guides?"\uE73E":"\uE711"));
         AddSlotEditor(inspector);
         ExtraOverview();
     }
@@ -341,6 +344,7 @@ partial class Shell
                 PaintButton("Фон",part.fill,hex=>{part.fill=hex;button.Background=B(hex);});
             }
         }
+        PlacementSettings(id,part);
         ExtraPart(id,part);
         inspector.Children.Add(Small("Сбросить элемент",()=>Edit(()=>{
             if(id=="rail") design.sideWidth=0;
@@ -404,6 +408,10 @@ partial class Shell
             StartMove(id,e);
         };
         frame.PreviewMouseMove+=(o,e)=>{if(editing && !frame.IsMouseCaptured)DrawOutline(HitId(e.OriginalSource as DependencyObject));};
+        frame.PreviewMouseMove+=(o,e)=>{if(editing && frame.IsMouseCaptured)DragPreview(e.GetPosition(rootGrid));};
+        frame.PreviewMouseLeftButtonUp+=(o,e)=>{if(editing && dragId!=null){e.Handled=true;FinishMove(e.GetPosition(rootGrid));}};
+        frame.LostMouseCapture+=(o,e)=>{if(dragId!=null)AbortMove();};
+        board.SizeChanged+=(o,e)=>{foreach(var key in floating.Keys)Position(key);};
         SizeChanged+=(o,e)=>FitStudio();
     }
     partial void StartMove(string id,MouseButtonEventArgs e);

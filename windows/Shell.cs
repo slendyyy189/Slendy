@@ -750,13 +750,14 @@ partial class Shell : Window
             var header = Header();
             StylePart("top",header);
             Scaled(header);
-            Put(frame, header, Dock.Top);
+            Put(frame, header, Detached("top")?Dock.Bottom:Dock.Top);
             // The address bar can stand above or below the page, the side panel left or right.
             var below = Shape.toolbar == 1 ? Dock.Bottom : Dock.Top;
             toolbarHost = Toolbar();
             StylePart("tools",toolbarHost);
             Scaled(toolbarHost);
             Put(frame, toolbarHost, below);
+            BuildDocks();
             if (s.preferences.bar)
             {
                 var bar = FavoritesBar();
@@ -825,6 +826,7 @@ partial class Shell : Window
     void DropHome()
     {
         StopGif();
+        ClearBoard();
         homeBase.Children.Clear();
         homeKey = null;
         wallpaper = null;
