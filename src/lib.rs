@@ -3,6 +3,7 @@ pub mod crx;
 mod downloads;
 pub mod extensions;
 pub mod filters;
+mod gaming;
 pub mod layout;
 mod locale;
 mod migrate;
@@ -91,6 +92,7 @@ fn call(args: Vec<String>) -> Result<String, String> {
         "vaultName" => return json(&vault::names(a, vec![b.into()])?),
         "vaultForget" => return vault::forget(a, id).map(|_| String::new()),
         "vaultClear" => return vault::clear(a).map(|_| String::new()),
+        "recentMatches" => return gaming::recent(a),
         "validateLayout" => return layout::validate_import(a),
         "defaultLayout" => return json(&layout::Layout::default()),
         "init" => {

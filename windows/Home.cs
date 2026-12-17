@@ -796,6 +796,24 @@ partial class Shell
         }
     }
     /// Time and date above the logo. The timer runs only while the home page is on screen.
+    void SizeTiles(int size)
+    {
+        Shape.tile=size;
+        var row=targets["tiles"] as WrapPanel;
+        if(row==null && floating.ContainsKey("tiles"))row=((Viewbox)floating["tiles"].Child).Child as WrapPanel;
+        if(row==null)return;
+        double scale=size/86.0;
+        row.Width=Math.Min(784,(size+12)*row.Children.Count);
+        foreach(Button button in row.Children){
+            var stack=(StackPanel)button.Content;
+            var icon=(FrameworkElement)stack.Children[0];
+            stack.Width=80*scale;
+            icon.Height=34*scale;
+            icon.Margin=new Thickness(0,4*scale,0,11*scale);
+            button.Width=size;
+            button.Height=size+8;
+        }
+    }
     FrameworkElement Clock()
     {
         var box = Row();
@@ -852,8 +870,10 @@ partial class Shell
         f.TextChanged += (o, e) => hint.Visibility = f.Text == "" ? Visibility.Visible : Visibility.Hidden;
         p.Children.Add(holder);
         var search = Box(p, 7, glass);
-        search.Height = 56;
-        search.Width = 624;
+        Part placement;
+        design.parts.TryGetValue("search",out placement);
+        search.Height = placement!=null && placement.height>0 ? Math.Max(40,placement.height) : 56;
+        search.Width = placement!=null && placement.width>0 ? Math.Max(160,placement.width) : 624;
         search.BorderBrush = B("#997D759D");
         if (lay.search)
             items["search"] = search;

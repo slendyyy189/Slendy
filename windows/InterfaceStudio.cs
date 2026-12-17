@@ -236,7 +236,7 @@ partial class Shell
         if (id=="tabs") return L("Вкладки");
         if (id=="newTab") return L("Новая вкладка");
         if (id=="resources") return L("Диспетчер ресурсов");
-        if (design.parts.ContainsKey(id) && design.parts[id].kind!="") return L(design.parts[id].kind);
+        if (design.parts.ContainsKey(id) && design.parts[id].kind!="") return L(WidgetName(design.parts[id].kind));
         if (commandButtons.ContainsKey(id)) return (string)commandButtons[id].ToolTip;
         if (Shape.widgets.Contains(id) || Shape.address.Contains(id)) return SlotName(id);
         return L("Интерфейс");
@@ -357,6 +357,10 @@ partial class Shell
         FrameworkElement target;
         if(targets.TryGetValue(id,out target))
         {
+            if(id=="search" && !floating.ContainsKey(id) && !part.locked){
+                Range("Ширина",(int)target.Width,160,1400,v=>{part.width=v;target.Width=v;});
+                Range("Высота",(int)target.Height,40,180,v=>{part.height=v;target.Height=v;});
+            }
             Range("Прозрачность",part.alpha,20,100,v=>{part.alpha=v;target.Opacity=v*.01;});
             if(id=="rail") Range("Ширина", (int)SideWidth,48,350,v=>{design.sideWidth=v;sideHost.Width=SideWidth;});
             if(id=="top") Range("Высота",(int)HeaderHeight,36,72,v=>{design.headerHeight=v;target.Height=v;});
@@ -364,7 +368,7 @@ partial class Shell
             Range("Тень",part.shadow,0,24,v=>{part.shadow=v;ApplyShadow(target,part);});
             if(CanFloat(id) || id=="address" || id=="tabs")
                 Range("Размер текста",part.font,65,155,v=>{part.font=v;ScaleWords(target,v);});
-            if(id=="tiles") Range("Общий размер",Shape.tile,60,140,v=>{Shape.tile=v;homeKey=null;Home();});
+            if(id=="tiles") Range("Общий размер",Shape.tile,60,140,SizeTiles);
             if(target is Button)
             {
                 var button=(Button)target;

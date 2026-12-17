@@ -41,6 +41,8 @@ partial class Shell
         if(k=="Погода")return Weather(value)!="";
         if(k=="YouTube")return Regex.IsMatch(value,@"^[a-zA-Z0-9_\-]{11}$");
         if(k=="Twitch")return Regex.IsMatch(value,@"^[a-zA-Z0-9_]{1,25}$");
+        if(k=="Статистика игрока")return Regex.IsMatch(value,@"\A[a-zA-Z0-9_-]{1,64}(?:\|[a-z0-9_-]{1,48})?\z");
+        if(k=="Игра Steam")return SteamId(value)!="";
         if(Face(k))return Regex.IsMatch(value,@"^[a-zA-Z0-9\-]{6,80}$");
         if(LinkList(k))return value.Split('\n').All(s=>s.Trim()=="" || Https(s.Trim()));
         if(LocalPlayer(k))return Regex.IsMatch(value,@"^[a-zA-Z]:[\\/].+\.(mp4|wmv|m4v|mov|mp3|wav|wma)$",RegexOptions.IgnoreCase);
@@ -50,18 +52,21 @@ partial class Shell
     partial void ConfigureService(string id,Part part)
     {
         string k=part.kind;
-        if(!IsPanel(k) && !LocalPlayer(k) && !Face(k) && !Feed(k) && !LinkList(k) && k!="Погода")return;
+        if(k=="Курсы валют")inspector.Children.Insert(0,Official("https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"));
+        if(k!="Игра Steam" && !IsPanel(k) && !LocalPlayer(k) && !Face(k) && !Feed(k) && !LinkList(k) && k!="Погода")return;
         if(LinkList(k))inspector.Children.Insert(0,Small("Заголовок",()=>{
             var name=Ask("\uE70F","Заголовок",part.text);
             if(name!=null)Edit(()=>part.text=name.Trim());
         }));
-        if(Face(k))inspector.Children.Insert(0,Small("FACEIT API",()=>{
-            var field=new PasswordBox {MaxLength=180};
-            if(Dialog("\uE72E","FACEIT API","Ключ приложения developers.faceit.com на время сеанса",field,"Подключить","Отмена")){
-                faceKey=field.Password;field.Clear();serviceCache.Clear();RefreshDesign();
-            }
-        }));
+        if(Face(k)){
+            inspector.Children.Insert(0,Official(FacePortal));
+            inspector.Children.Insert(0,Small("FACEIT API",FaceAccess));
+        }else if(k=="Игра Steam")inspector.Children.Insert(0,Official("https://store.steampowered.com/"));
+        else if(k=="Погода")inspector.Children.Insert(0,Official("https://open-meteo.com/"));
+        else if(k=="YouTube")inspector.Children.Insert(0,Official("https://www.youtube.com/"));
+        else if(k=="Twitch")inspector.Children.Insert(0,Official("https://www.twitch.tv/"));
         inspector.Children.Insert(0,Small("Источник данных",()=>{
+            if(k=="Статистика игрока"){PlayerSource(part);return;}
             string value;
             if(LocalPlayer(k)){
                 var picker=new Microsoft.Win32.OpenFileDialog { Filter="Media|*.mp4;*.wmv;*.m4v;*.mov;*.mp3;*.wav;*.wma" };
@@ -69,11 +74,11 @@ partial class Shell
                 value=picker.FileName;
             }else if(LinkList(k))value=Write("\uE71B",k,"Один адрес HTTPS на строку",part.source);
             else value=Ask("\uE71B",k,part.source,k=="Погода"?"Широта, долгота · 52.52,13.41":k=="YouTube"?"YouTube · ID":k=="Twitch"?"Twitch · Login":
-                Face(k)?k=="FACEIT"?"FACEIT · Match ID":"FACEIT · Player ID":Feed(k)?"RSS / Atom · HTTPS":"HTTPS");
+                k=="Игра Steam"?"Ссылка на игру или App ID":k=="FACEIT"?"FACEIT · Match ID":Feed(k)?"RSS / Atom · HTTPS":"HTTPS");
             if(value==null)return;
             value=value.Trim();
             if(value!="" && !ValidSource(k,value)){Tell("Проверьте параметры");return;}
-            Edit(()=>part.source=value);
+            Edit(()=>part.source=k=="Игра Steam"?SteamId(value):value);
         },"\uE71B"));
     }
     void LinkButton(StackPanel body,string title,string url)
@@ -126,8 +131,9 @@ partial class Shell
         }
         if(IsPanel(k)){WebPanel(item);return;}
         if(Face(k) && String.IsNullOrEmpty(faceKey)){body.Children.Add(Small("FACEIT API",()=>BeginStudio(item.id)));return;}
+        if(k=="Игра Steam" || k=="Статистика игрока"){item.Every(300,()=>RefreshGame(item));return;}
         string url=k=="Погода"?Weather(src):k=="Курсы валют"?"https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml":
-            k=="FACEIT"?"https://open.faceit.com/data/v4/matches/"+src:k=="Статистика игрока"?"https://open.faceit.com/data/v4/players/"+src+"/stats/cs2":src;
+            k=="FACEIT"?"https://open.faceit.com/data/v4/matches/"+src:src;
         item.Every(Feed(k)||Face(k)?300:900,()=>Fetch(item,url));
     }
     sealed class WidgetDocument
@@ -188,8 +194,7 @@ partial class Shell
                     body.Children.Add(T(data["status"].ToString(),14));
                     var teams=(Dictionary<string,object>)data["teams"];
                     foreach(var team in teams.Values)body.Children.Add(T(((Dictionary<string,object>)team)["name"].ToString(),14));
-                }else{
-                    foreach(var stat in ((Dictionary<string,object>)data["lifetime"]).Take(20))body.Children.Add(T(stat.Key+"   "+stat.Value,13));
+
                 }
                 return;
             }

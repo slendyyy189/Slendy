@@ -15,7 +15,7 @@ partial class Shell
         new[]{"Системные","Часы","Дата","Календарь","Таймер","Секундомер","Заметки","Список задач","CPU","RAM","Сеть","Быстрые настройки"},
         new[]{"Интернет","Погода","Новости RSS","Быстрые ссылки","Закладки","История","Загрузки","Курсы валют","Веб-панель"},
         new[]{"Мультимедиа","Видеоплеер","Мини-плеер","YouTube","Twitch","Избранные каналы"},
-        new[]{"Gaming","Расписание матчей","Результаты матчей","Турниры","Избранные команды","CS2 Match Center","FACEIT","Киберспорт RSS","Статистика игрока"}
+        new[]{"Gaming","Статистика игрока","Игра Steam","FACEIT","Расписание матчей","Результаты матчей","Турниры","Избранные команды","CS2 Match Center","Киберспорт RSS"}
     };
     sealed class Instance : IDisposable
     {
@@ -71,7 +71,7 @@ partial class Shell
             var id=pair.Key;
             var part=pair.Value;
             var wrap=new DockPanel {LastChildFill=true,ClipToBounds=true};
-            var title=T(part.kind,13,part.color==""?muted:B(part.color));
+            var title=T(WidgetName(part.kind),13,part.color==""?muted:B(part.color));
             if(LinkList(part.kind) && part.text!="")title.Text=part.text;
             title.Margin=new Thickness(4,1,1,5);
             if(part.label)Put(wrap,title,Dock.Top);
@@ -91,7 +91,7 @@ partial class Shell
     Part WidgetDefaults(string kind)
     {
         int count=design.parts.Values.Count(p=>p.kind!="");
-        return new Part {kind=kind,width=IsPanel(kind)?480:284,height=IsPanel(kind)?388:kind=="Часы" || kind=="Дата"?104:260,
+        return new Part {kind=kind,width=IsPanel(kind)?480:284,height=IsPanel(kind)?388:kind=="Статистика игрока" || kind=="Игра Steam"?320:kind=="Часы" || kind=="Дата"?104:260,
             padding=10,radius=12,edge=1,x=(count%2==0?.02:.98),y=.04+(count/2%4)*.26,layer=Math.Min(count+1,30)};
     }
     string AddInstance(string kind)
@@ -120,11 +120,11 @@ partial class Shell
             list.Children.Clear();
             foreach(var category in catalog)
             {
-                var entries=category.Skip(1).Where(k=>L(k).IndexOf(search.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)>=0).ToArray();
+                var entries=category.Skip(1).Where(k=>L(WidgetName(k)).IndexOf(search.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)>=0).ToArray();
                 if(entries.Length==0)continue;
                 Label(list,category[0]);
                 var row=new WrapPanel();
-                foreach(string kind in entries)row.Children.Add(Small(kind,()=>AddInstance(kind),"\uE710"));
+                foreach(string kind in entries)row.Children.Add(Small(WidgetName(kind),()=>AddInstance(kind),"\uE710"));
                 list.Children.Add(row);
             }
         };

@@ -268,7 +268,7 @@ partial class Shell
             inspector.Children.Add(Small("Свободное размещение",()=>PlaceFree(id,BoundsOf(targets[id]))));
             return;
         }
-        if(part.kind=="")inspector.Children.Add(Small("По умолчанию",()=>Edit(()=>{part.x=part.y=-1;})));
+        if(part.kind=="")inspector.Children.Add(Small("По умолчанию",()=>Edit(()=>{part.x=part.y=-1;part.width=part.height=0;})));
         Range("Ширина",part.width,64,1400,v=>{part.width=v;Position(id);});
         Range("Высота",part.height,32,800,v=>{part.height=v;Position(id);});
         Range("X · %",(int)(part.x*100),0,100,v=>{part.x=v*.01;Position(id);});
