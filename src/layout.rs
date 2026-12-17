@@ -218,6 +218,42 @@ impl Layout {
         Ok(())
     }
 }
+/// Decode profiles without touching the live model. Reject unknown schema versions
+/// before the native host reads the component map or any of its local sources.
+pub fn validate_import(raw: &str) -> Result<String, String> {
+    let bad = "Invalid layout".to_string();
+    if raw.len() > 524288 || !raw.contains("\"custom\"") {
+        return Err(bad);
+    }
+    let next: Layout = serde_json::from_str(raw).map_err(|_| bad.clone())?;
+    if !next.valid() || next.custom.len() > 262144 {
+        return Err(bad);
+    }
+    let custom: serde_json::Value = serde_json::from_str(&next.custom).map_err(|_| bad.clone())?;
+    if custom["version"].as_u64() != Some(1)
+        || !custom["parts"].as_object().is_some_and(|p| p.len() <= 100)
+    {
+        return Err(bad);
+    }
+    serde_json::to_string(&next).map_err(|_| bad)
+}
+
+#[test]
+fn studio_profiles_validate_before_application() {
+    let mut profile = Layout {
+        custom: r#"{"version":1,"parts":{}}"#.into(),
+        ..Layout::default()
+    };
+    let check = |v: &Layout| validate_import(&serde_json::to_string(v).unwrap()).is_ok();
+    assert!(check(&profile));
+    profile.custom = r#"{"version":99,"parts":{}}"#.into();
+    assert!(!check(&profile));
+    profile.custom = r#"{"version":1,"parts":{}}"#.into();
+    profile.commands.clear();
+    assert!(!check(&profile));
+    assert!(validate_import("{}").is_err());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

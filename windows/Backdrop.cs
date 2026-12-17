@@ -103,7 +103,7 @@ partial class Shell
                 ChooseBackground(dlg.FileName);
         }));
         var options=new WrapPanel();
-        foreach(var item in Gallery.Take(3)) options.Children.Add(Small(item[1],()=>ChooseBackground(item[0])));
+        foreach(var item in Gallery.Where(g=>g[0]!="gradient")) options.Children.Add(Small(item[1],()=>ChooseBackground(item[0])));
         options.Children.Add(Small("Градиент",()=>ChooseBackground("gradient")));
         options.Children.Add(Small("По умолчанию",()=>ChooseBackground("")));
         inspector.Children.Add(options);
@@ -116,7 +116,7 @@ partial class Shell
         Range("Прозрачность",design.opacity,0,100,v=>{design.opacity=v;TintWall();});
         Range("Насыщенность",design.saturation,0,100,v=>{design.saturation=v;TintWall();});
         Range("Размытие",design.blur,0,40,v=>{design.blur=v;TintWall();});
-        inspector.Children.Add(Small("Заполнение · "+new[]{"1:1",L("Вписать"),L("Заполнить"),L("Растянуть")}[design.fit],
+        inspector.Children.Add(Small(L("Заполнение")+" · "+new[]{"1:1",L("Вписать"),L("Заполнить"),L("Растянуть")}[design.fit],
             ()=>Edit(()=>design.fit=(design.fit+1)%4)));
     }
     void ChooseBackground(string path)

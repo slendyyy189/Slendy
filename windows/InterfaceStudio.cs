@@ -60,6 +60,7 @@ partial class Shell
     {
         if (editing || designKey == Shape.custom) return;
         designKey = Shape.custom;
+        chromeKey=homeKey=sideKey=null;
         design = ParseDesign(designKey);
     }
     Design ParseDesign(string raw)
@@ -68,8 +69,7 @@ partial class Shell
         try
         {
             var data = json.Deserialize<Design>(raw);
-            if (data.version == 1 && data.parts != null && data.parts.Count <= 100 &&
-                data.parts.All(p => p.Value != null)) return data;
+            if (ValidDesign(data)) return data;
         }
         catch (Exception) {}
         return new Design();
@@ -186,6 +186,7 @@ partial class Shell
     void SaveStudio()
     {
         if(!editing) return;
+        if(!ValidDesign(design)){Tell("Проверьте параметры");return;}
         var response = Raw(window,"interface",0,Snapshot(),"","");
         if (response.StartsWith("!")) { Tell("Проверьте параметры"); return; }
         Change("state");
@@ -259,9 +260,9 @@ partial class Shell
         inspector.Children.Add(Small("Анимации",()=>Edit(()=>Shape.motion=!Shape.motion),Shape.motion?"\uE73E":"\uE711"));
         Range("Сетка",design.step,1,32,v=>design.step=v);
         inspector.Children.Add(Small("Направляющие",()=>Edit(()=>design.guides=!design.guides),design.guides?"\uE73E":"\uE711"));
-        AddSlotEditor(inspector);
-        BackdropSettings();
         ExtraOverview();
+        BackdropSettings();
+        AddSlotEditor(inspector);
     }
     partial void ExtraOverview();
     partial void ExtraLibrary();

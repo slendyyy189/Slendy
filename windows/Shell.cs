@@ -127,9 +127,9 @@ partial class Shell : Window
     }
     void Act(string op, int id = 0, string a = "", string b = "", string c = "")
     {
-        if (op=="wall" && design.background!="")
+        if (op=="wall" && design.background!="" || op=="theme" && design.theme>=0)
         {
-            design.solid=design.background="";
+            if(op=="theme")design.theme=-1;else design.solid=design.background="";
             s.layout.custom=json.Serialize(design);
             Change("interface",0,json.Serialize(s.layout));
         }
@@ -661,8 +661,9 @@ partial class Shell : Window
     }
     void Look()
     {
-        light = s.theme == 1 ||
-                s.theme == 2 && Convert.ToInt32(Microsoft.Win32.Registry.GetValue(
+        int currentTheme=design.theme<0?s.theme:design.theme;
+        light = currentTheme == 1 ||
+                currentTheme == 2 && Convert.ToInt32(Microsoft.Win32.Registry.GetValue(
                                     @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
                                     "AppsUseLightTheme", 1)) != 0;
         var key = String.Join("|", light, s.accent, s.opacity, s.density, locale, Shape.radius,
