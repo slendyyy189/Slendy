@@ -13,6 +13,9 @@ partial class Shell
 {
     static readonly string[][] catalog = {
         new[]{"Системные","Часы","Дата","Календарь","Таймер","Секундомер","Заметки","Список задач","CPU","RAM","Сеть","Быстрые настройки"},
+        new[]{"Интернет","Погода","Новости RSS","Быстрые ссылки","Закладки","История","Загрузки","Курсы валют","Веб-панель"},
+        new[]{"Мультимедиа","Видеоплеер","Мини-плеер","YouTube","Twitch","Избранные каналы"},
+        new[]{"Gaming","Расписание матчей","Результаты матчей","Турниры","Избранные команды","CS2 Match Center","FACEIT","Киберспорт RSS","Статистика игрока"}
     };
     sealed class Instance : IDisposable
     {
@@ -85,7 +88,7 @@ partial class Shell
     Part WidgetDefaults(string kind)
     {
         int count=design.parts.Values.Count(p=>p.kind!="");
-        return new Part {kind=kind,width=284,height=kind=="Часы" || kind=="Дата"?104:260,
+        return new Part {kind=kind,width=IsPanel(kind)?480:284,height=IsPanel(kind)?388:kind=="Часы" || kind=="Дата"?104:260,
             padding=10,radius=12,edge=1,x=(count%2==0?.02:.98),y=.04+(count/2%4)*.26,layer=Math.Min(count+1,30)};
     }
     string AddInstance(string kind)
@@ -214,14 +217,14 @@ partial class Shell
                 body.Children.Add(face);
                 var sample=new SystemSample();
                 Action update=()=>face.Text=sample.Read(k);
-                if(quiet)update();else item.Every(3,update);
+                if(quiet && k!="RAM")face.Text=L("Пауза");else if(quiet)update();else item.Every(3,update);
                 break;
             case "Быстрые настройки":
                 body.Children.Add(Small("Настройки",()=>Open("settings")));
                 body.Children.Add(Small("Диспетчер ресурсов",()=>Open("resources")));
                 body.Children.Add(Small("Интерфейс",StartEditor));
                 break;
-            default:Service(item);break;
+            default:Dispatcher.BeginInvoke(new Action(()=>{if(!item.disposed)Service(item);}),DispatcherPriority.Background);break;
         }
     }
     sealed class SystemSample
