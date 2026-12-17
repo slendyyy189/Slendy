@@ -11,7 +11,7 @@ using System.Windows.Threading;
 using H = System.Windows.HorizontalAlignment;
 using V = System.Windows.VerticalAlignment;
 
-class Design
+partial class Design
 {
     public int version = 1, step = 8, sideWidth, headerHeight, tabWidth = 216;
     public bool guides = true;
@@ -260,6 +260,7 @@ partial class Shell
         Range("Сетка",design.step,1,32,v=>design.step=v);
         inspector.Children.Add(Small("Направляющие",()=>Edit(()=>design.guides=!design.guides),design.guides?"\uE73E":"\uE711"));
         AddSlotEditor(inspector);
+        BackdropSettings();
         ExtraOverview();
     }
     partial void ExtraOverview();

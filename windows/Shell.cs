@@ -127,6 +127,12 @@ partial class Shell : Window
     }
     void Act(string op, int id = 0, string a = "", string b = "", string c = "")
     {
+        if (op=="wall" && design.background!="")
+        {
+            design.solid=design.background="";
+            s.layout.custom=json.Serialize(design);
+            Change("interface",0,json.Serialize(s.layout));
+        }
         Change(op, id, a, b, c);
         if (op == "protect" || op == "rule" || op == "theme" || op == "downloadDir")
             RefreshSites();
@@ -534,6 +540,7 @@ partial class Shell : Window
         };
         StateChanged += (o, e) =>
         {
+            SyncMovie();
             rootGrid.Margin = M(WindowState == WindowState.Maximized ? 0 : 1);
             if (gif != null)
                 gif.Play(true);
@@ -616,6 +623,7 @@ partial class Shell : Window
         if (closingLastTab)
             Change("close", s.current);
         windows.Remove(this);
+        DropHome();
         ticker.Stop();
         resize.Stop();
         foreach (var x in views.Values)
@@ -826,6 +834,9 @@ partial class Shell : Window
     void DropHome()
     {
         StopGif();
+        StopMovie();
+        shading=null;
+        monochrome=null;
         ClearBoard();
         homeBase.Children.Clear();
         homeKey = null;

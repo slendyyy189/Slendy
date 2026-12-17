@@ -674,26 +674,32 @@ partial class Shell
     }
     async void Wallpaper()
     {
-        bool gradient = !s.preferences.minimal && s.wallpaper == "gradient";
-        bool drawn = !s.preferences.minimal && (s.wallpaper ?? "").StartsWith("gallery:");
+        string chosen=design.background=="" ? s.wallpaper : design.background;
+        bool minimal=s.preferences.minimal && design.background=="";
+        BackgroundSource(minimal ? "off" : chosen);
+        if(!minimal && IsVideo(chosen)){home.Background=panel;TintWall();return;}
+        bool gradient = !minimal && chosen == "gradient";
+        bool drawn = !minimal && (chosen ?? "").StartsWith("gallery:");
         home.Background = gradient ? new LinearGradientBrush(((SolidColorBrush)accent).Color, Colors.Black, 60)
-                          : drawn  ? GalleryBrush(s.wallpaper)
-                                   : panel;
-        if (gradient || drawn || s.preferences.minimal || s.wallpaper == "off")
+                          : drawn  ? GalleryBrush(chosen)
+                                   : design.solid!="" ? B(design.solid) : panel;
+        if (gradient || drawn || minimal || chosen == "off")
         {
             StopGif();
             homeBase.Children.Remove(wallpaper);
             wallpaper = null;
+            TintWall();
             return;
         }
-        string file = s.wallpaper == "night"      ? "night.png"
-                      : s.wallpaper == "mountain" ? "mountain.png"
-                                                  : s.wallpaper;
+        string file = chosen == "night"      ? "night.png"
+                      : chosen == "mountain" ? "mountain.png"
+                                                  : chosen;
         if (!Path.IsPathRooted(file) || file.StartsWith(@"\\"))
             file = Path.Combine(assets, Path.GetFileName(file));
         if (file.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
         {
             AnimatedWallpaper(file);
+            TintWall();
             return;
         }
         var source = PresentationSource.FromVisual(this);
@@ -709,7 +715,7 @@ partial class Shell
         if (wallpaper != null && key.Equals(wallpaper.Tag))
         {
             wallpaper.Opacity = opacity;
-            PreviewBlur(wallpaper, s.blur);
+            TintWall();
             return;
         }
         var wall = new Image { Stretch = Stretch.UniformToFill, Opacity = opacity, Tag = key };
@@ -730,7 +736,11 @@ partial class Shell
                                          });
             if (wallpaper == wall)
                 wall.Source = picture;
-            PreviewBlur(wall, s.blur);
+            if(wallpaper==wall)
+            {
+                TintWall();
+                if(Motion) wall.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,wall.Opacity,TimeSpan.FromMilliseconds(220)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
+            }
         }
         catch (Exception)
         {
@@ -783,20 +793,6 @@ partial class Shell
             // A removed, damaged or too large picture leaves the plain background.
             StopGif();
         }
-    }
-    /// Blurs once. A live effect would be computed again with every frame.
-    static BitmapSource Blurred(BitmapSource picture, double radius)
-    {
-        int w = picture.PixelWidth, h = picture.PixelHeight;
-        var visual = new DrawingVisual { Effect = new System.Windows.Media.Effects.BlurEffect { Radius = radius } };
-        using (var draw = visual.RenderOpen())
-        {
-            draw.DrawImage(picture, new Rect(-radius, -radius, w + radius * 2, h + radius * 2));
-        }
-        var result = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-        result.Render(visual);
-        result.Freeze();
-        return result;
     }
     /// Time and date above the logo. The timer runs only while the home page is on screen.
     FrameworkElement Clock()
