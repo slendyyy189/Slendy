@@ -172,8 +172,10 @@ partial class Shell : Window
     static readonly FontFamily Symbols = new FontFamily(new Uri(assets + Path.DirectorySeparatorChar), "./#Slendy Icons");
     TextBlock I(string glyph, double size = 18, Brush color = null)
     {
-        return new TextBlock { Text = glyph, FontSize = size * Shape.icons / 100.0, Foreground = color ?? fg, FontFamily = Symbols,
+        var icon = new TextBlock { Text = glyph, FontSize = size * Shape.icons / 100.0, Foreground = color ?? fg, FontFamily = Symbols,
                                VerticalAlignment = V.Center, HorizontalAlignment = H.Center };
+        icon.SetValue(BaseSize,size);
+        return icon;
     }
     void Highlight(Button x, bool selected)
     {
@@ -548,6 +550,7 @@ partial class Shell : Window
         };
         InstallMouse();
         InstallFlyouts();
+        InstallStudio();
         PreviewKeyDown += Keys;
         Activated += (o, e) =>
         {
@@ -625,13 +628,13 @@ partial class Shell : Window
     double HeaderHeight
     {
         get {
-            return new[] { 36, 40, 46 }[s.density];
+            return design.headerHeight > 0 ? design.headerHeight : new[] { 36, 40, 46 }[s.density];
         }
     }
     double SideWidth
     {
         get {
-            return Compact ? 52 : Math.Max(216, Math.Min(252, ActualWidth * .17));
+            return design.sideWidth > 0 ? Math.Min(design.sideWidth,ActualWidth*.38) : Compact ? 52 : Math.Max(216, Math.Min(252, ActualWidth * .17));
         }
     }
     /// Compact: icons only. Auto is compact while a site is on screen and full on the home page.
@@ -694,6 +697,7 @@ partial class Shell : Window
         if (!IsLoaded)
             return;
         LoadTranslations();
+        LoadDesign();
         Look();
         border.CaptionHeight = (HeaderHeight - 4) * Ui;
         var shape = Shape;
@@ -714,6 +718,7 @@ partial class Shell : Window
             {
                 sideKey = key;
                 sideHost.Child = Sidebar(Compact);
+                StylePart("rail",sideHost);
                 Peek(false);
             }
             sideHost.Width = SideWidth;
@@ -743,11 +748,13 @@ partial class Shell : Window
         {
             barHost = null;
             var header = Header();
+            StylePart("top",header);
             Scaled(header);
             Put(frame, header, Dock.Top);
             // The address bar can stand above or below the page, the side panel left or right.
             var below = Shape.toolbar == 1 ? Dock.Bottom : Dock.Top;
             toolbarHost = Toolbar();
+            StylePart("tools",toolbarHost);
             Scaled(toolbarHost);
             Put(frame, toolbarHost, below);
             if (s.preferences.bar)
@@ -866,6 +873,7 @@ partial class Shell : Window
         foreach (var id in order.Take(split)) Put(p, items[id]);
         foreach (var id in order.Skip(split + 1).Reverse()) Put(p, items[id], Dock.Right);
         var row = Row();
+        StylePart("tabs",row);
         if (VerticalTabs)
             row.Children.Add(TopIcon("\uE710", "Новая вкладка · Ctrl+T", () => New()));
         else

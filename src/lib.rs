@@ -91,6 +91,7 @@ fn call(args: Vec<String>) -> Result<String, String> {
         "vaultName" => return json(&vault::names(a, vec![b.into()])?),
         "vaultForget" => return vault::forget(a, id).map(|_| String::new()),
         "vaultClear" => return vault::clear(a).map(|_| String::new()),
+        "defaultLayout" => return json(&layout::Layout::default()),
         "init" => {
             let (main, store) = storage::Store::open(a, id == 1)?;
             {

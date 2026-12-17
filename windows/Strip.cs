@@ -42,7 +42,9 @@ partial class Shell
         chips.Clear();
         stripRow = row;
         shown = 0;
+        Register("tabs",row);
         addTab = withAdd ? TopIcon("\uE710", "Новая вкладка · Ctrl+T", () => New()) : null;
+        if (addTab!=null) StylePart("newTab",addTab);
     }
     void RefreshTabs()
     {
@@ -54,7 +56,7 @@ partial class Shell
         int pinned = vertical ? 0 : tabs.Count(t => t.pin && !Folded(t));
         double room = ActualWidth - 410 - pinned * 46 - s.groups.Count * 70;
         double width = vertical ? Math.Max(180, SideWidth - 60)
-                                : Math.Max(92, Math.Min(216, room / Math.Max(1, visible - pinned) - 4));
+                                : Math.Max(92, Math.Min(design.tabWidth, room / Math.Max(1, visible - pinned) - 4));
         var order = new List<UIElement>();
         string run = "";
         foreach (var t in tabs)

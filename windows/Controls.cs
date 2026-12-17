@@ -47,6 +47,7 @@ partial class Shell
                                          { "mute", "Звук вкладки" },
                                          { "home", "Домашняя страница" },
                                          { "settings", "Настройки" },
+                                         { "interface", "Slendy Interface Studio" },
                                          { "menu", "Главное меню" },
                                          { "favorites", "Закладки" },
                                          { "bar", "Панель закладок" },

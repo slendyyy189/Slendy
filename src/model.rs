@@ -1096,6 +1096,13 @@ impl State {
                 }
             }
             "layout" => self.layout.set(a, id).map_err(|_| bad)?,
+            "interface" => {
+                let next: crate::layout::Layout = serde_json::from_str(a).map_err(|_| bad)?;
+                if !next.valid() || next.custom.len() > 262144 {
+                    return Err(bad);
+                }
+                self.layout = next;
+            }
             "sections" => self.layout.arrange(a).map_err(|_| bad)?,
             "moveLayoutItem" => self.layout.move_item(a, b, id as usize).map_err(|_| bad)?,
             "studio" => {

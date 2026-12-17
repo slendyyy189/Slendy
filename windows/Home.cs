@@ -92,6 +92,9 @@ partial class Shell
         var box = Box(bar, 7, Own("address", "") != "" ? Paint("address", "") : null);
         box.Margin = new Thickness(9, 3, 8, 3);
         box.BorderBrush = line;
+        StylePart("address",box);
+        foreach(var pair in commandButtons) StylePart(pair.Key,pair.Value);
+        foreach(var pair in buttons) StylePart(pair.Key,(FrameworkElement)pair.Value);
         var order = Shape.commands.TakeWhile(id => id != "rail").ToList();
         if (s.side == 2 && !order.Contains("menu")) order.Add("menu");
         int split = order.IndexOf("address");
@@ -924,6 +927,7 @@ partial class Shell
                 var element = items[id];
                 int i = Array.IndexOf(new[] { "clock", "logo", "search", "tiles" }, id);
                 element.HorizontalAlignment = new[] { H.Left, H.Center, H.Right }[lay.alignments[i]];
+                StylePart(id,element);
                 content.Children.Add(element);
             }
         return new Viewbox { Child = content, StretchDirection = StretchDirection.DownOnly };

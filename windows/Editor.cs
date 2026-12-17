@@ -21,6 +21,7 @@ class Layout
     public int toolbar = 0, sidebar = 0, scale = 100, icons = 100, radius = 14, tile = 86;
     public bool motion = true, clock = true, logo = true, search = true, tiles = true;
     public string[] order = null, commands = null, widgets = null, header = null, menu = null, address = null;
+    public string custom = "";
     public int[] alignments = null;
 }
 
@@ -45,7 +46,7 @@ partial class Shell
     bool Motion
     {
         get {
-            return Shape.motion && s.mode != 2;
+            return Shape.motion && s.mode != 2 && !Gaming;
         }
     }
     void Scaled(FrameworkElement e)
@@ -137,7 +138,7 @@ partial class Shell
     Popup picker;
     /// A palette under the mouse: saturation and brightness in the square, the hue in the strip below.
     /// Every finished movement is applied at once, so the owner sees the browser change.
-    void PickColor(FrameworkElement near, string title, string start, Action<string> apply, Action reset)
+    void PickColor(FrameworkElement near, string title, string start, Action<string> apply, Action reset, Action<string> live = null)
     {
         if (picker != null)
             picker.IsOpen = false;
@@ -200,6 +201,7 @@ partial class Shell
                 el.CaptureMouse();
                 at(e.GetPosition(el));
                 draw();
+                if (live != null) live(Hex(FromHsv(h,sat,val)));
                 e.Handled = true;
             };
             el.MouseMove += (o, e) =>
@@ -208,6 +210,7 @@ partial class Shell
                     return;
                 at(e.GetPosition(el));
                 draw();
+                if (live != null) live(Hex(FromHsv(h,sat,val)));
             };
             el.MouseLeftButtonUp += (o, e) =>
             {
@@ -502,214 +505,6 @@ partial class Shell
     }
 
     // ---- The interface editor: the parts of the window are dragged where they belong.
-    bool editing, editorHooked;
-    Grid editor;
-    Border editorCard;
-    void StartEditor()
-    {
-        editing = true;
-        if (!editorHooked)
-        {
-            editorHooked = true;
-            SizeChanged += (o, e) =>
-            {
-                if (editing)
-                    AfterLayout(PlaceEditor);
-            };
-        }
-        if (picker != null)
-            picker.IsOpen = false;
-        Show("");
-        Render();
-        AfterLayout(PlaceEditor);
-    }
-    /// Runs once the window has measured the parts again, so the frames match their new places.
-    void AfterLayout(Action fn)
-    {
-        Dispatcher.BeginInvoke(fn, System.Windows.Threading.DispatcherPriority.ContextIdle);
-    }
-    void StopEditor()
-    {
-        editing = false;
-        if (editor != null)
-            rootGrid.Children.Remove(editor);
-        editor = null;
-        editorCard = null;
-        Render();
-    }
-    Rect Where(FrameworkElement e)
-    {
-        if (e == null || !e.IsVisible || e.ActualWidth == 0)
-            return Rect.Empty;
-        return e.TransformToAncestor(rootGrid).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
-    }
-    /// Drawn again after every change, because the parts moved.
-    void PlaceEditor()
-    {
-        if (!editing)
-            return;
-        if (editor != null)
-            rootGrid.Children.Remove(editor);
-        editor = new Grid { Background = new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)) };
-        Grid.SetRowSpan(editor, 99);
-        Grid.SetColumnSpan(editor, 99);
-        System.Windows.Controls.Panel.SetZIndex(editor, 50);
-        var canvas = new Canvas();
-        editor.Children.Add(canvas);
-        Zone(canvas, Where(toolbarHost), "Адресная строка", "перетащите вверх или вниз", true);
-        if (s.side != 2)
-            Zone(canvas, Where(sideHost), "Боковая панель", "перетащите влево или вправо", false);
-        editorCard = EditorCard();
-        editor.Children.Add(editorCard);
-        rootGrid.Children.Add(editor);
-        Rise(editorCard, 24, 280);
-    }
-    Border EditorCard()
-    {
-        var l = Shape;
-        var p = new StackPanel { Margin = new Thickness(18, 14, 18, 16), Width = 380 };
-        var head = new DockPanel();
-        Put(head, Mini("", "Закрыть редактор", StopEditor), Dock.Right);
-        var title = T("Редактор интерфейса", 17);
-        title.FontWeight = FontWeights.SemiBold;
-        head.Children.Add(title);
-        p.Children.Add(head);
-        p.Children.Add(Note("Возьмите подсвеченную часть окна мышью и отпустите там, где она должна стоять."));
-        AddSlotEditor(p);
-        LayoutSlider(p, "Масштаб · %", "scale", l.scale, 75, 150);
-        LayoutSlider(p, "Значки · %", "icons", l.icons, 70, 160);
-        LayoutSlider(p, "Скругление", "radius", l.radius, 0, 24);
-        LayoutSlider(p, "Плитки", "tile", l.tile, 60, 140);
-        var toggles = new WrapPanel { Margin = new Thickness(6, 6, 0, 0) };
-        Action<string, string, bool> chip = (key, text, on) =>
-        {
-            var b = Small(text, () =>
-                                {
-                                    Act("layout", 0, key);
-                                    AfterLayout(PlaceEditor);
-                                }, on ? "" : "");
-            if (on)
-                b.BorderBrush = accent;
-            toggles.Children.Add(b);
-        };
-        chip("clock", "Часы", l.clock);
-        chip("logo", "Логотип", l.logo);
-        chip("search", "Поиск", l.search);
-        chip("tiles", "Плитки", l.tiles);
-        chip("motion", "Анимации", l.motion);
-        p.Children.Add(toggles);
-        var end = Row();
-        end.Margin = new Thickness(6, 10, 0, 0);
-        end.Children.Add(Small("По умолчанию", () =>
-                                               {
-                                                   Act("layout", 0, "reset");
-                                                   AfterLayout(PlaceEditor);
-                                               }, ""));
-        var done = Small("Готово", StopEditor, "");
-        done.Background = Paint("selection", light ? "#70402D" : "#885237");
-        done.Foreground = Brushes.White;
-        end.Children.Add(done);
-        p.Children.Add(end);
-        var scroller = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(200, (ActualHeight - 130) / Ui) };
-        var card = Box(scroller, 8, Paint("surface", light ? "#FFFAF9F6" : "#FF242426"));
-        card.HorizontalAlignment = H.Right;
-        card.VerticalAlignment = Shape.toolbar == 1 ? V.Top : V.Bottom;
-        card.Margin = new Thickness(12, 54, 16, 54);
-        card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 6, Opacity = .5 };
-        Scaled(card);
-        return card;
-    }
-    /// A part of the window that can be taken. While it is carried, the places where it can stand light up.
-    void Zone(Canvas canvas, Rect box, string name, string hint, bool vertical)
-    {
-        if (box.IsEmpty)
-            return;
-        var frameBox = new Border { Width = box.Width, Height = box.Height, CornerRadius = new CornerRadius(10),
-                                    BorderBrush = accent, BorderThickness = M(2), Cursor = Cursors.SizeAll,
-                                    Background = new SolidColorBrush(Color.FromArgb(40, 140, 120, 230)) };
-        var chipText = new Border { CornerRadius = new CornerRadius(8), Background = accent, Padding = new Thickness(10, 4, 10, 5),
-                                    HorizontalAlignment = H.Center, VerticalAlignment = V.Center };
-        var lines = new StackPanel();
-        var t1 = T(name, 12.5, Brushes.White);
-        t1.FontWeight = FontWeights.SemiBold;
-        lines.Children.Add(t1);
-        if (box.Width > 150)
-            lines.Children.Add(T(hint, 11.5, Brushes.White));
-        chipText.Child = lines;
-        if (!vertical && box.Width < 150)
-            chipText.LayoutTransform = new RotateTransform(-90);
-        frameBox.Child = chipText;
-        AutomationProperties.SetName(frameBox, L(name));
-        Canvas.SetLeft(frameBox, box.X);
-        Canvas.SetTop(frameBox, box.Y);
-        canvas.Children.Add(frameBox);
-        double W = rootGrid.ActualWidth, Hh = rootGrid.ActualHeight;
-        Rect first, second;
-        if (vertical)
-        {
-            first = new Rect(0, HeaderHeight * Ui, W, box.Height);
-            second = new Rect(0, Hh - box.Height, W, box.Height);
-        }
-        else
-        {
-            double top = HeaderHeight * Ui + 4;
-            first = new Rect(0, top, box.Width, Hh - top);
-            second = new Rect(W - box.Width, top, box.Width, Hh - top);
-        }
-        var targets = new[] { first, second }.Select(r =>
-                                                    {
-                                                        var b = new Border { Width = r.Width, Height = r.Height,
-                                                                             CornerRadius = new CornerRadius(12),
-                                                                             BorderBrush = accent, BorderThickness = M(2),
-                                                                             Background = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)),
-                                                                             Visibility = Visibility.Collapsed,
-                                                                             IsHitTestVisible = false };
-                                                        Canvas.SetLeft(b, r.X);
-                                                        Canvas.SetTop(b, r.Y);
-                                                        canvas.Children.Insert(0, b);
-                                                        return b;
-                                                    }).ToArray();
-        Point grabbed = new Point();
-        bool carrying = false;
-        Func<Point, int> pick = pt => vertical ? (pt.Y < Hh / 2 ? 0 : 1) : (pt.X < W / 2 ? 0 : 1);
-        frameBox.MouseLeftButtonDown += (o, e) =>
-        {
-            carrying = true;
-            grabbed = e.GetPosition(frameBox);
-            frameBox.CaptureMouse();
-            frameBox.BeginAnimation(UIElement.OpacityProperty, null);
-            frameBox.Opacity = .9;
-            foreach (var t in targets)
-            {
-                t.Visibility = Visibility.Visible;
-                Rise(t, 0, 160);
-            }
-            e.Handled = true;
-        };
-        frameBox.MouseMove += (o, e) =>
-        {
-            if (!carrying)
-                return;
-            var pt = e.GetPosition(canvas);
-            Canvas.SetLeft(frameBox, vertical ? box.X : pt.X - grabbed.X);
-            Canvas.SetTop(frameBox, vertical ? pt.Y - grabbed.Y : box.Y);
-            int at = pick(pt);
-            for (int i = 0; i < 2; i++)
-                targets[i].Background = new SolidColorBrush(i == at ? Color.FromArgb(90, 140, 120, 230)
-                                                                     : Color.FromArgb(25, 255, 255, 255));
-        };
-        frameBox.MouseLeftButtonUp += (o, e) =>
-        {
-            if (!carrying)
-                return;
-            carrying = false;
-            frameBox.ReleaseMouseCapture();
-            int at = pick(e.GetPosition(canvas));
-            Act("layout", at, vertical ? "toolbar" : "sidebar");
-            AfterLayout(PlaceEditor);
-        };
-    }
-
     // ---- Pages of the settings window are rearranged by dragging them up or down.
     void Reorderable(StackPanel list, Button b, string key, List<string[]> ordered)
     {

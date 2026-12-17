@@ -1134,6 +1134,16 @@ partial class Shell : BrowserEngine
             StopEditor();
             return;
         }
+        if (editing)
+        {
+            if (Keyboard.FocusedElement is TextBox) return;
+            if (mods == ModifierKeys.Control && (k==Key.Z || k==Key.Y)) StepHistory(k==Key.Y);
+            else if (mods == ModifierKeys.Control && k==Key.S) SaveStudio();
+            else if (k==Key.Tab || Keyboard.FocusedElement is Slider) return;
+            else Nudge(k,mods);
+            e.Handled=true;
+            return;
+        }
         bool function = k >= Key.F1 && k <= Key.F12 || k == Key.Escape;
         if (mods.HasFlag(ModifierKeys.Windows) ||
             (mods & (ModifierKeys.Control | ModifierKeys.Alt)) == 0 && !function || k == Key.LeftCtrl ||
@@ -1160,6 +1170,7 @@ partial class Shell : BrowserEngine
             };
         switch (command)
         {
+        case "interface": return StartEditor;
         case "closeWindow":
             return Close;
         case "duplicate":

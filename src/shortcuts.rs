@@ -1,7 +1,8 @@
 //! Browser accelerators. Use normalized, culture-independent WPF key names.
 use std::collections::{BTreeMap, HashSet};
 pub type Bindings = BTreeMap<String, String>;
-pub const STANDARD: [(&str, &str); 54] = [
+pub const STANDARD: [(&str, &str); 55] = [
+    ("interface", "Ctrl+Shift+F2"),
     ("open", "Ctrl+O"),
     ("new", "Ctrl+T"),
     ("close", "Ctrl+W"),

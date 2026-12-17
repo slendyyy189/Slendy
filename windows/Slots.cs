@@ -44,6 +44,17 @@ partial class Shell
         }
     }
 
+    partial void Nudge(Key key, ModifierKeys mods);
+    void MoveSlot(string[] ids,int from,int to)
+    {
+        Edit(()=>{
+            var order=ids.ToList();
+            var id=order[from];
+            order.RemoveAt(from);
+            order.Insert(to,id);
+            order.CopyTo(ids);
+        });
+    }
     void AddSlotEditor(StackPanel panel)
     {
         var tabs = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
@@ -52,7 +63,7 @@ partial class Shell
             string key = group;
             string title = key == "widgets" ? "Главная" : key == "header" ? "Верхняя панель" :
                            key == "commands" ? "Панели" : key == "address" ? "Адресная строка" : key == "menu" ? "Меню" : "Настройки";
-            var tab = Small(title, () => { editorGroup = key; slotOffset = 0; PlaceEditor(); });
+            var tab = Small(title, () => { editorGroup = key; slotOffset = 0; Inspect("workspace"); });
             AutomationProperties.SetAutomationId(tab, "layout.group." + key);
             Highlight(tab, group == editorGroup);
             tabs.Children.Add(tab);
@@ -80,8 +91,7 @@ partial class Shell
             Action<int> move = destination =>
             {
                 if (index == destination || !allowed(destination)) return;
-                Act("moveLayoutItem", destination, editorGroup, id);
-                AfterLayout(PlaceEditor);
+                MoveSlot(ids,index,destination);
             };
             var down = Mini("\uE70D", "Вниз", () => move(index + 1));
             var up = Mini("\uE70E", "Вверх", () => move(index - 1));
@@ -99,8 +109,7 @@ partial class Shell
                 int alignment = Shape.alignments[widget];
                 var align = Small(new[] { "Слева", "По центру", "Справа" }[alignment], () =>
                 {
-                    Act("layout", (alignment + 1) % 3, "align:" + id);
-                    AfterLayout(PlaceEditor);
+                    Edit(()=>Shape.alignments[widget]=(alignment+1)%3);
                 });
                 Put(row, align, Dock.Right);
             }
@@ -121,8 +130,7 @@ partial class Shell
                 int boundary = Array.IndexOf(ids, "rail");
                 if (editorGroup == "commands" && (source == "address" && index >= boundary ||
                     source == "rail" && index <= Array.IndexOf(ids, "address"))) return;
-                Act("moveLayoutItem", index, editorGroup, source);
-                AfterLayout(PlaceEditor);
+                MoveSlot(ids,Array.IndexOf(ids,source),index);
                 e.Handled = true;
             };
             list.Children.Add(row);
